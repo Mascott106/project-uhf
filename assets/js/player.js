@@ -468,13 +468,17 @@ function showError(error) {
   const described = describeError(error);
   const summary = modal.querySelector('.error-summary');
   const code = modal.querySelector('.error-code');
-  summary.textContent = described.summary;
-  if (described.code) {
-    code.textContent = described.code;
-    code.hidden = false;
-  } else {
-    code.textContent = '';
-    code.hidden = true;
+  if (summary) {
+    summary.textContent = described.summary;
+  }
+  if (code) {
+    if (described.code) {
+      code.textContent = described.code;
+      code.hidden = false;
+    } else {
+      code.textContent = '';
+      code.hidden = true;
+    }
   }
 
   if (error && typeof error !== 'string') {
