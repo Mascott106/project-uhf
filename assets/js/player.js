@@ -436,9 +436,11 @@ function bindErrorModal() {
   });
 
   const close = modal.querySelector('.error-close');
-  close.addEventListener('click', () => {
-    hideError();
-  });
+  if (close) {
+    close.addEventListener('click', () => {
+      hideError();
+    });
+  }
 
   document.addEventListener('keydown', (event) => {
     if (modal.hidden) {
@@ -449,7 +451,7 @@ function bindErrorModal() {
       hideError();
       return;
     }
-    if (event.key === 'Tab') {
+    if (event.key === 'Tab' && close) {
       event.preventDefault();
       close.focus();
     }
