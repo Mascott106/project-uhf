@@ -2,11 +2,21 @@ document.addEventListener('DOMContentLoaded', initApp);
 
 let loadToken = 0;
 let channelStatic = null;
+let failedStreamId = null;
+let streamReady = false;
+let errorReturnFocus = null;
 
 const STATIC_MIN_MS = 680;
 const STATIC_MIN_REDUCED_MS = 220;
 
 function initApp() {
+  bindErrorModal();
+
+  if (typeof shaka === 'undefined') {
+    showError('The player did not load.');
+    return;
+  }
+
   shaka.polyfill.installAll();
 
   if (!shaka.Player.isBrowserSupported()) {
@@ -14,7 +24,9 @@ function initApp() {
     return;
   }
 
-  initPlayer();
+  initPlayer().catch((error) => {
+    showError(error);
+  });
 }
 
 async function initPlayer() {
@@ -24,6 +36,7 @@ async function initPlayer() {
   const castReceiverAppId = config.castReceiverAppId;
 
   if (!streams.length || !streams[0].manifestUrl) {
+    failedStreamId = streams[0] && streams[0].id;
     showError('Could not load the video.');
     return;
   }
@@ -75,21 +88,25 @@ async function initPlayer() {
     ],
   });
 
-  controls.getPlayer().addEventListener('error', (event) => {
-    if (isStaleLoadError(event.detail)) {
-      return;
-    }
-    showError(event.detail);
-  });
-
   channelStatic = createChannelStatic(document.getElementById('channel-static'));
 
   let selectedId = streams[0].id;
+  controls.getPlayer().addEventListener('error', (event) => {
+    const detail = event.detail;
+    // The load reports its own failure. This is only a drop after the picture is up.
+    if (!streamReady || isStaleLoadError(detail) || isRecoverableError(detail)) {
+      return;
+    }
+    failedStreamId = selectedId;
+    showError(detail);
+  });
+
   const picker = document.querySelector('.stream-list');
 
   if (picker) {
     const selectStream = (id) => {
-      if (id === selectedId) {
+      // A second click on the current channel only retries a failed load.
+      if (id === selectedId && id !== failedStreamId) {
         return;
       }
       selectedId = id;
@@ -132,14 +149,16 @@ async function initPlayer() {
 
 async function loadStream(player, video, streams, id, autoplay, withStatic, controls) {
   const token = ++loadToken;
+  streamReady = false;
   const stream = streams.find((item) => item.id === id);
   const casting = isCasting(controls);
 
   if (!stream || !stream.manifestUrl) {
-    showError('Could not load the video.');
+    failedStreamId = id;
     if (withStatic) {
       channelStatic.hide();
     }
+    showError('Could not load the video.');
     return;
   }
 
@@ -163,6 +182,8 @@ async function loadStream(player, video, streams, id, autoplay, withStatic, cont
     if (token !== loadToken) {
       return;
     }
+    streamReady = true;
+    failedStreamId = null;
     hideError();
     if (autoplay) {
       if (casting) {
@@ -181,10 +202,11 @@ async function loadStream(player, video, streams, id, autoplay, withStatic, cont
     if (token !== loadToken || isStaleLoadError(error)) {
       return;
     }
-    showError(error);
+    failedStreamId = id;
     if (withStatic) {
       channelStatic.hide();
     }
+    showError(error);
   }
 }
 
@@ -347,6 +369,43 @@ function isStaleLoadError(error) {
     || code === shaka.util.Error.Code.OPERATION_ABORTED;
 }
 
+function isRecoverableError(error) {
+  return !!(error
+    && shaka.util
+    && shaka.util.Error
+    && shaka.util.Error.Severity
+    && error.severity === shaka.util.Error.Severity.RECOVERABLE);
+}
+
+function describeError(error) {
+  if (typeof error === 'string') {
+    return { summary: error, code: '' };
+  }
+
+  const categories = typeof shaka !== 'undefined'
+    && shaka.util
+    && shaka.util.Error
+    && shaka.util.Error.Category;
+  if (!categories || !error || typeof error.category !== 'number' || typeof error.code !== 'number') {
+    return { summary: 'The page could not start the player.', code: '' };
+  }
+
+  const summaries = {};
+  summaries[categories.NETWORK] = 'The stream could not be reached.';
+  summaries[categories.MANIFEST] = 'The playlist could not be read.';
+  summaries[categories.MEDIA] = 'This browser could not play the video.';
+  summaries[categories.STREAMING] = 'Playback stopped.';
+  summaries[categories.PLAYER] = 'Playback stopped.';
+  summaries[categories.CAST] = 'Casting failed.';
+  summaries[categories.TEXT] = 'Captions could not be loaded.';
+  summaries[categories.DRM] = 'This stream cannot be played.';
+
+  return {
+    summary: summaries[error.category] || 'The page could not start the player.',
+    code: 'Code ' + error.code,
+  };
+}
+
 async function startPlayback(video) {
   try {
     await video.play();
@@ -363,17 +422,92 @@ async function startPlayback(video) {
   }
 }
 
+function bindErrorModal() {
+  const modal = document.getElementById('player-error');
+  if (!modal || modal.dataset.bound) {
+    return;
+  }
+  modal.dataset.bound = 'true';
+
+  modal.addEventListener('click', (event) => {
+    if (event.target === modal) {
+      hideError();
+    }
+  });
+
+  const close = modal.querySelector('.error-close');
+  close.addEventListener('click', () => {
+    hideError();
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (modal.hidden) {
+      return;
+    }
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      hideError();
+      return;
+    }
+    if (event.key === 'Tab') {
+      event.preventDefault();
+      close.focus();
+    }
+  });
+}
+
 function showError(error) {
-  const el = document.getElementById('player-error');
-  el.textContent = typeof error === 'string' ? error : 'Could not load the video.';
-  el.hidden = false;
+  const modal = document.getElementById('player-error');
+  if (!modal) {
+    console.error(error);
+    return;
+  }
+
+  const described = describeError(error);
+  const summary = modal.querySelector('.error-summary');
+  const code = modal.querySelector('.error-code');
+  summary.textContent = described.summary;
+  if (described.code) {
+    code.textContent = described.code;
+    code.hidden = false;
+  } else {
+    code.textContent = '';
+    code.hidden = true;
+  }
+
   if (error && typeof error !== 'string') {
     console.error(error);
+  }
+
+  const wasHidden = modal.hidden;
+  modal.hidden = false;
+  if (wasHidden) {
+    errorReturnFocus = document.activeElement;
+    const close = modal.querySelector('.error-close');
+    if (close) {
+      close.focus();
+    }
   }
 }
 
 function hideError() {
-  const el = document.getElementById('player-error');
-  el.textContent = '';
-  el.hidden = true;
+  const modal = document.getElementById('player-error');
+  if (!modal || modal.hidden) {
+    return;
+  }
+  modal.hidden = true;
+  const summary = modal.querySelector('.error-summary');
+  const code = modal.querySelector('.error-code');
+  if (summary) {
+    summary.textContent = '';
+  }
+  if (code) {
+    code.textContent = '';
+    code.hidden = true;
+  }
+  const returnFocus = errorReturnFocus;
+  errorReturnFocus = null;
+  if (returnFocus && returnFocus !== document.body && typeof returnFocus.focus === 'function') {
+    returnFocus.focus();
+  }
 }

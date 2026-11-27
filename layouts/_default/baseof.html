@@ -185,9 +185,74 @@
         }
       }
 
-      .player-error {
-        margin: 0.75rem 0 0;
-        color: #f5c2c2;
+      @font-face {
+        font-family: "WindFish";
+        src: url("{{ "fonts/WindFish.woff2" | relURL }}") format("woff2");
+        font-display: swap;
+      }
+
+      .error-modal:not([hidden]) {
+        position: fixed;
+        inset: 0;
+        z-index: 10000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 1rem;
+        background: rgba(0, 0, 0, 0.72);
+      }
+
+      .error-modal-card {
+        box-sizing: border-box;
+        width: min(20rem, 100%);
+        margin: 0;
+        padding: 1.25rem 1.1rem 1rem;
+        background: #0c0c0c;
+        color: #fff;
+        border: 2px solid #fff;
+        text-align: center;
+      }
+
+      #error-title {
+        margin: 0 0 0.75rem;
+        font-family: "WindFish", sans-serif;
+        font-size: clamp(1.4rem, 4vw, 1.85rem);
+        font-weight: normal;
+        line-height: 1.1;
+        letter-spacing: 0.04em;
+      }
+
+      .error-summary {
+        margin: 0;
+        line-height: 1.4;
+      }
+
+      .error-code {
+        margin: 0.5rem 0 0;
+        color: #ccc;
+        font-size: 0.85rem;
+      }
+
+      .error-close {
+        appearance: none;
+        margin-top: 1rem;
+        border: 1px solid #fff;
+        background: transparent;
+        color: #fff;
+        font: inherit;
+        padding: 0.4rem 1.25rem;
+        cursor: pointer;
+      }
+
+      .error-close:hover,
+      .error-close:focus-visible {
+        background: #fff;
+        color: #000;
+      }
+
+      .error-close:focus-visible {
+        outline: 2px solid #fff;
+        outline-offset: 2px;
       }
     </style>
   </head>
