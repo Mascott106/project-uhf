@@ -5,6 +5,8 @@ let channelStatic = null;
 let failedStreamId = null;
 let streamReady = false;
 let errorReturnFocus = null;
+let muxMonitor = null;
+let muxStreamId = null;
 
 const STATIC_MIN_MS = 680;
 const STATIC_MIN_REDUCED_MS = 220;
@@ -41,8 +43,23 @@ async function initPlayer() {
     return;
   }
 
+  const muxEnvKey = typeof config.muxEnvKey === 'string' ? config.muxEnvKey.trim() : '';
+  const trackMux = muxEnvKey !== '' && typeof initShakaPlayerMux === 'function';
+  const playerInitTime = trackMux ? initShakaPlayerMux.utils.now() : 0;
+
   const player = new shaka.Player();
   await player.attach(video);
+
+  if (trackMux) {
+    muxMonitor = initShakaPlayerMux(player, {
+      debug: false,
+      data: {
+        env_key: muxEnvKey,
+        player_name: 'project uhf',
+        player_init_time: playerInitTime,
+      },
+    }, shaka);
+  }
 
   const ui = new shaka.ui.Overlay(player, document.getElementById('player'), video);
   const controls = ui.getControls();
@@ -178,7 +195,15 @@ async function loadStream(player, video, streams, id, autoplay, withStatic, cont
   }
 
   try {
-    await controls.getPlayer().load(stream.manifestUrl);
+    const opening = muxStreamId === null;
+    if (opening) {
+      stampMuxStream(player, stream);
+    }
+    const loading = controls.getPlayer().load(stream.manifestUrl);
+    if (!opening) {
+      stampMuxStream(player, stream);
+    }
+    await loading;
     if (token !== loadToken) {
       return;
     }
@@ -206,8 +231,34 @@ async function loadStream(player, video, streams, id, autoplay, withStatic, cont
     if (withStatic) {
       channelStatic.hide();
     }
+    if (muxMonitor) {
+      muxMonitor.loadErrorHandler(error);
+    }
     showError(error);
   }
+}
+
+function stampMuxStream(player, stream) {
+  if (!muxMonitor || !player.mux) {
+    return;
+  }
+
+  const data = {
+    video_id: stream.id,
+    video_title: stream.label,
+    video_stream_type: 'on-demand',
+  };
+
+  // The monitor's first view is already open. A later channel starts a new one.
+  if (muxStreamId === null) {
+    player.mux.updateData(data);
+  } else if (muxStreamId !== stream.id) {
+    player.mux.emit('videochange', data);
+  } else {
+    return;
+  }
+
+  muxStreamId = stream.id;
 }
 
 function isCasting(controls) {

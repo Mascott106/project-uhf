@@ -32,7 +32,19 @@
     {{- range .Site.Params.player.streams -}}
       {{- $items = $items | append (dict "id" .id "label" .label "manifestUrl" .manifestUrl) -}}
     {{- end -}}
-    {{ dict "streams" $items "castReceiverAppId" .Site.Params.player.castReceiverAppId "autoplay" .Site.Params.player.autoplay | jsonify | safeJS }}
+    {{- $muxEnvKey := trim (os.Getenv "MUX_ENV_KEY") " \t\r\n" -}}
+    {{- if and (not $muxEnvKey) (os.FileExists ".env") -}}
+      {{- range split (os.ReadFile ".env") "\n" -}}
+        {{- $line := trim . " \t\r" -}}
+        {{- if or (hasPrefix $line "export ") (hasPrefix $line "export\t") -}}
+          {{- $line = trim (substr $line 6) " \t" -}}
+        {{- end -}}
+        {{- if hasPrefix $line "MUX_ENV_KEY=" -}}
+          {{- $muxEnvKey = trim (strings.TrimPrefix "MUX_ENV_KEY=" $line) " \t\r\"'" -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+    {{ dict "streams" $items "castReceiverAppId" .Site.Params.player.castReceiverAppId "autoplay" .Site.Params.player.autoplay "muxEnvKey" $muxEnvKey | jsonify | safeJS }}
   </script>
 </main>
 {{ end }}

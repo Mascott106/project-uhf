@@ -260,6 +260,7 @@
     {{ block "main" . }}{{ end }}
     <script defer src="https://www.gstatic.com/cv/js/sender/v1/cast_sender.js"></script>
     <script defer src="{{ "vendor/shaka/shaka-player.ui-es2021.js" | relURL }}"></script>
+    <script defer src="https://src.litix.io/shakaplayer/5/shakaplayer-mux.js"></script>
     {{ $player := resources.Get "js/player.js" | minify | fingerprint }}
     <script defer src="{{ $player.RelPermalink }}" integrity="{{ $player.Data.Integrity }}"></script>
   </body>

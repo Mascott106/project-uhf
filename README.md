@@ -8,6 +8,8 @@ Right now the list has Apple’s public test stream with embedded captions, Big 
 
 Everything is intended to be configured in one place, so all stream and page settings live in `hugo.toml`, under `[params.player]`: a list of streams (each with an id, a label, and a playlist URL), the app id for casting, autoplay, `captionFont`, and `channelFont`. Both fonts are files in `static/fonts`, named without the extension. `captionFont` is the WebVTT face. `channelFont` is the channel name on the static while you tune. Leave either blank to skip that custom font. The page title is the Hugo `title` above that, and the sentence under the heading is `description`. Change those there. The layout and player script only read them.
 
+The Mux Data key is `MUX_ENV_KEY` in `.env`. Copy `.env.example` to `.env` and fill it in. That file stays off git. Leave the value blank to skip monitoring. The page still sends the key to the browser, which is how Mux Data uses it.
+
 `hugo server` serves it locally.
 
 ## Credit 

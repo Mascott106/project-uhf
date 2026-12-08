@@ -21,6 +21,7 @@ disableKinds = ['taxonomy', 'term']
 [params.player]
   castReceiverAppId = '07AEE832'
   autoplay = true
+  # Mux Data reads MUX_ENV_KEY from .env. Leave that unset to skip monitoring.
   captionFont = 'Return'
   channelFont = 'VCR_OSD'
 
@@ -38,3 +39,8 @@ disableKinds = ['taxonomy', 'term']
   id = 'tears'
   label = 'Tears of Steel'
   manifestUrl = 'https://test-streams.mux.dev/tos_ismc/main.m3u8'
+
+# os.Getenv in layouts/index.html can read MUX_ENV_KEY. The HUGO_ and CI
+# patterns are Hugo's defaults, kept here because this list replaces them.
+[security.funcs]
+  getenv = ['^HUGO_', '^CI$', '^MUX_ENV_KEY$']
