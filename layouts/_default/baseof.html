@@ -369,5 +369,8 @@
     {{ $player := resources.Get "js/player.js" | minify | fingerprint }}
     <script defer src="{{ $player.RelPermalink }}" integrity="{{ $player.Data.Integrity }}"></script>
     {{ "<!-- Testing The Easter Egg -->" | safeHTML }}
+    <div hidden aria-label="an especially conspicuous rock">
+      {{ "<!-- Yahaha! You found me! -->" | safeHTML }}
+    </div>
   </body>
 </html>
