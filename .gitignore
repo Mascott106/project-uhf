@@ -2,3 +2,6 @@
 /resources/
 .hugo_build.lock
 .env
+
+# Local art library. Copy used files into the project to commit them.
+/art/
