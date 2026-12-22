@@ -10,6 +10,8 @@ disableKinds = ['taxonomy', 'term']
 [params]
   # Kept for config, not shown on the event page.
   description = 'A lightweight page for playing HLS streams.'
+  # Shows the construction banner and signs. Set false for the public page.
+  testing = true
 
 # Player. Read by layouts/index.html, which prints #player-config.
 # assets/js/player.js parses that block. Update these here.

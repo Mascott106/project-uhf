@@ -73,9 +73,28 @@
         margin: 0 0 1.25rem;
       }
 
+      .testing-banner {
+        flex: 0 0 auto;
+        margin: 0;
+        padding: 0.55rem 1rem;
+        background: var(--theme-gold);
+        color: var(--theme-ink);
+        font-family: "Hylia Serif", serif;
+        font-size: clamp(1rem, 2.6vw, 1.25rem);
+        letter-spacing: 0.06em;
+        text-align: center;
+      }
+
       header h1 {
         margin: 0;
         line-height: 0;
+      }
+
+      .logo-row {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.75rem;
       }
 
       .site-logo {
@@ -83,6 +102,17 @@
         width: min(28rem, 86vw);
         height: auto;
         margin: 0 auto;
+      }
+
+      .logo-row .site-logo {
+        width: min(22rem, 58vw);
+        margin: 0;
+      }
+
+      .construction-sign {
+        width: clamp(2.6rem, 9vw, 4.25rem);
+        height: auto;
+        flex: 0 0 auto;
       }
 
       .event-name {
@@ -354,11 +384,18 @@
         main {
           padding-top: 0.85rem;
         }
+
+        .logo-row {
+          gap: 0.45rem;
+        }
       }
     </style>
   </head>
   <body>
     <div class="page">
+      {{ if .Site.Params.testing }}
+      <p class="testing-banner">This site is under construction</p>
+      {{ end }}
       <div class="page-border" aria-hidden="true"></div>
       {{ block "main" . }}{{ end }}
       <div class="page-border" aria-hidden="true"></div>
