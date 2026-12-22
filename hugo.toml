@@ -27,10 +27,10 @@ disableKinds = ['taxonomy', 'term']
   captionFont = 'Return'
   channelFont = 'VCR_OSD'
 
-[[params.player.streams]]
-  id = 'magtv'
-  label = 'MagTV Test Stream'
-  manifestUrl = 'https://magtv-ext-stream-s3.b-cdn.net/live/magtv/magtv.m3u8'
+#[[params.player.streams]]
+#  id = 'magtv'
+#  label = 'MagTV Test Stream'
+#  manifestUrl = 'https://magtv-ext-stream-s3.b-cdn.net/live/magtv/magtv.m3u8'
 
 [[params.player.streams]]
    id = 'bipbop'
