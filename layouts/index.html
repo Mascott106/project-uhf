@@ -1,8 +1,10 @@
 {{ define "main" }}
 <main>
   <header>
-    <h1>{{ .Site.Title }}</h1>
-    <p>{{ .Site.Params.description }}</p>
+    <h1>
+      <img class="site-logo" src="{{ "img/logo-mag-tv.png" | relURL }}" alt="MAG TV">
+    </h1>
+    <p class="event-name">Super MAGFest 2027</p>
   </header>
   {{ $streams := .Site.Params.player.streams }}
   {{ if and $streams (gt (len $streams) 1) }}
@@ -12,11 +14,13 @@
     {{ end }}
   </div>
   {{ end }}
-  <div id="player" class="player">
-    <video id="video" playsinline{{ if .Site.Params.player.autoplay }} autoplay{{ end }}></video>
-    <div id="channel-static" class="channel-static" hidden aria-hidden="true">
-      <canvas></canvas>
-      <p class="channel-name"></p>
+  <div class="player-frame">
+    <div id="player" class="player">
+      <video id="video" playsinline{{ if .Site.Params.player.autoplay }} autoplay{{ end }}></video>
+      <div id="channel-static" class="channel-static" hidden aria-hidden="true">
+        <canvas></canvas>
+        <p class="channel-name"></p>
+      </div>
     </div>
   </div>
   <div id="player-error" class="error-modal" hidden>

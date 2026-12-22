@@ -55,7 +55,7 @@ async function initPlayer() {
       debug: false,
       data: {
         env_key: muxEnvKey,
-        player_name: 'project uhf',
+        player_name: 'MAG TV',
         player_init_time: playerInitTime,
       },
     }, shaka);

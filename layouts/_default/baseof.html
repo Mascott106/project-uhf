@@ -4,60 +4,125 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ .Site.Title }}</title>
+    <link rel="icon" href="{{ "img/favicon.png" | relURL }}" type="image/png">
     <link rel="stylesheet" href="{{ "vendor/shaka/controls.css" | relURL }}">
     <style>
+      @font-face {
+        font-family: "Hylia Serif";
+        src: url("{{ "fonts/HyliaSerifBeta-Regular.otf" | relURL }}") format("opentype");
+        font-display: swap;
+      }
+
+      @font-face {
+        font-family: "Noto Sans";
+        src: url("{{ "fonts/NotoSans-Medium.ttf" | relURL }}") format("truetype");
+        font-weight: 500;
+        font-display: swap;
+      }
+
+      @font-face {
+        font-family: "Noto Sans";
+        src: url("{{ "fonts/NotoSans-Bold.ttf" | relURL }}") format("truetype");
+        font-weight: 700;
+        font-display: swap;
+      }
+
+      :root {
+        --theme-green: #2f9445;
+        --theme-green-dark: #0e5135;
+        --theme-gold: #e4bc60;
+        --theme-brown: #674220;
+        --theme-red: #ac3326;
+        --theme-ink: #301e12;
+        --theme-parchment: #f3e2b8;
+      }
+
       html, body {
         margin: 0;
-        background: #000;
-        color: #fff;
-        font-family: system-ui, sans-serif;
+        min-height: 100%;
+        background-color: #102b00;
+        background-image: url("{{ "img/bg-trihard.png" | relURL }}");
+        background-repeat: repeat;
+        color: var(--theme-parchment);
+        font-family: "Noto Sans", sans-serif;
+        font-weight: 500;
+      }
+
+      .page {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .page-border {
+        flex: 0 0 auto;
+        height: 3.25rem;
+        background: url("{{ "img/border-squarewave.png" | relURL }}") center / auto 100% repeat-x;
       }
 
       main {
         box-sizing: border-box;
-        max-width: 60rem;
+        width: min(64rem, 100%);
         margin: 0 auto;
-        padding: 1rem;
+        padding: 1.25rem 1rem 2rem;
+        flex: 1 0 auto;
+      }
+
+      header {
+        text-align: center;
+        margin: 0 0 1.25rem;
       }
 
       header h1 {
-        margin: 0 0 0.25rem;
-        font-size: 1.5rem;
-        font-weight: 600;
+        margin: 0;
+        line-height: 0;
       }
 
-      header p {
-        margin: 0 0 1rem;
-        color: #ccc;
+      .site-logo {
+        display: block;
+        width: min(28rem, 86vw);
+        height: auto;
+        margin: 0 auto;
+      }
+
+      .event-name {
+        margin: 0.35rem 0 0;
+        font-family: "Hylia Serif", serif;
+        font-size: clamp(1.15rem, 3vw, 1.55rem);
+        letter-spacing: 0.08em;
+        color: var(--theme-gold);
+        text-shadow: 0 1px 0 #000, 0 0 12px rgba(228, 188, 96, 0.25);
       }
 
       .stream-list {
         display: flex;
         flex-wrap: wrap;
-        gap: 0.5rem;
+        justify-content: center;
+        gap: 0.55rem;
         margin: 0 0 1rem;
       }
 
       .stream-option {
         appearance: none;
-        border: 1px solid #444;
-        border-radius: 999px;
-        background: transparent;
-        color: #fff;
+        border: 2px solid var(--theme-gold);
+        border-radius: 0.2rem;
+        background: rgba(48, 30, 18, 0.88);
+        color: var(--theme-parchment);
         font: inherit;
         font-size: 0.95rem;
-        padding: 0.4rem 0.75rem;
+        padding: 0.45rem 0.9rem;
         cursor: pointer;
+        box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
       }
 
       .stream-option:hover {
-        border-color: #fff;
+        background: var(--theme-brown);
+        color: #fff;
       }
 
       .stream-option[aria-checked="true"] {
-        border-color: #fff;
-        background: #fff;
-        color: #000;
+        background: var(--theme-gold);
+        color: var(--theme-ink);
       }
 
       .stream-option:focus-visible {
@@ -65,11 +130,35 @@
         outline-offset: 2px;
       }
 
+      .player-frame {
+        position: relative;
+        padding: 0.55rem;
+        background:
+          linear-gradient(180deg, rgba(228, 188, 96, 0.18), transparent 28%),
+          var(--theme-ink);
+        border: 3px solid var(--theme-gold);
+        box-shadow:
+          0 0 0 2px var(--theme-brown),
+          0 12px 28px rgba(0, 0, 0, 0.45);
+      }
+
+      .player-frame::before {
+        content: "";
+        position: absolute;
+        inset: 0.2rem;
+        border: 1px solid rgba(228, 188, 96, 0.35);
+        pointer-events: none;
+        z-index: 2;
+      }
+
       .player {
         position: relative;
         width: 100%;
         aspect-ratio: 16 / 9;
         background: #000;
+        --shaka-font-family: "Noto Sans", sans-serif;
+        --shaka-bg-menu: rgba(48, 30, 18, 0.95);
+        --shaka-badge-active: var(--theme-red);
       }
 
       .player video {
@@ -199,7 +288,7 @@
         align-items: center;
         justify-content: center;
         padding: 1rem;
-        background: rgba(0, 0, 0, 0.72);
+        background: rgba(16, 20, 8, 0.78);
       }
 
       .error-modal-card {
@@ -207,9 +296,10 @@
         width: min(20rem, 100%);
         margin: 0;
         padding: 1.25rem 1.1rem 1rem;
-        background: #0c0c0c;
-        color: #fff;
-        border: 2px solid #fff;
+        background: var(--theme-ink);
+        color: var(--theme-parchment);
+        border: 3px solid var(--theme-gold);
+        box-shadow: 0 0 0 2px var(--theme-brown);
         text-align: center;
       }
 
@@ -220,6 +310,7 @@
         font-weight: normal;
         line-height: 1.1;
         letter-spacing: 0.04em;
+        color: var(--theme-gold);
       }
 
       .error-summary {
@@ -229,16 +320,16 @@
 
       .error-code {
         margin: 0.5rem 0 0;
-        color: #ccc;
+        color: #d8c79a;
         font-size: 0.85rem;
       }
 
       .error-close {
         appearance: none;
         margin-top: 1rem;
-        border: 1px solid #fff;
+        border: 2px solid var(--theme-gold);
         background: transparent;
-        color: #fff;
+        color: var(--theme-parchment);
         font: inherit;
         padding: 0.4rem 1.25rem;
         cursor: pointer;
@@ -246,22 +337,37 @@
 
       .error-close:hover,
       .error-close:focus-visible {
-        background: #fff;
-        color: #000;
+        background: var(--theme-gold);
+        color: var(--theme-ink);
       }
 
       .error-close:focus-visible {
         outline: 2px solid #fff;
         outline-offset: 2px;
       }
+
+      @media (max-width: 40rem) {
+        .page-border {
+          height: 2.4rem;
+        }
+
+        main {
+          padding-top: 0.85rem;
+        }
+      }
     </style>
   </head>
   <body>
-    {{ block "main" . }}{{ end }}
+    <div class="page">
+      <div class="page-border" aria-hidden="true"></div>
+      {{ block "main" . }}{{ end }}
+      <div class="page-border" aria-hidden="true"></div>
+    </div>
     <script defer src="https://www.gstatic.com/cv/js/sender/v1/cast_sender.js"></script>
     <script defer src="{{ "vendor/shaka/shaka-player.ui-es2021.js" | relURL }}"></script>
     <script defer src="https://src.litix.io/shakaplayer/5/shakaplayer-mux.js"></script>
     {{ $player := resources.Get "js/player.js" | minify | fingerprint }}
     <script defer src="{{ $player.RelPermalink }}" integrity="{{ $player.Data.Integrity }}"></script>
   </body>
+{{ "<!-- Testing The Easter Egg -->" | safeHTML }}
 </html>
