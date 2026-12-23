@@ -16,6 +16,7 @@ disableKinds = ['taxonomy', 'term']
 # Player. Read by layouts/index.html, which prints #player-config.
 # assets/js/player.js parses that block. Update these here.
 # Each stream is one choice on the page. The first one plays on load.
+# streamType is what Mux Data records: live or on-demand.
 # channelFont is the name on the static while tuning.
 # The file is static/fonts/<channelFont>.woff2. Leave it blank to use the page font.
 [params.player]
@@ -30,21 +31,25 @@ disableKinds = ['taxonomy', 'term']
   id = 'magtv'
   label = 'MagTV Test Stream'
   manifestUrl = 'https://magtv-ext-stream-s3.b-cdn.net/live/magtv/magtv.m3u8'
+  streamType = 'live'
 
 [[params.player.streams]]
    id = 'bipbop'
    label = 'Bipbop (608/708 Test)'
    manifestUrl = 'https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_fmp4/master.m3u8'
+   streamType = 'on-demand'
 
 [[params.player.streams]]
    id = 'bunny'
    label = 'Big Buck Bunny'
    manifestUrl = 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8'
+   streamType = 'on-demand'
 
  [[params.player.streams]]
    id = 'tears'
    label = 'Tears of Steel (WebVTT Test)'
    manifestUrl = 'https://test-streams.mux.dev/tos_ismc/main.m3u8'
+   streamType = 'on-demand'
 
 # os.Getenv in layouts/index.html can read MUX_ENV_KEY. The HUGO_ and CI
 # patterns are Hugo's defaults, kept here because this list replaces them.

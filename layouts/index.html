@@ -40,7 +40,8 @@
   <script id="player-config" type="application/json">
     {{- $items := slice -}}
     {{- range .Site.Params.player.streams -}}
-      {{- $items = $items | append (dict "id" .id "label" .label "manifestUrl" .manifestUrl) -}}
+      {{- $streamType := .streamType | default "on-demand" -}}
+      {{- $items = $items | append (dict "id" .id "label" .label "manifestUrl" .manifestUrl "streamType" $streamType) -}}
     {{- end -}}
     {{- $muxEnvKey := trim (os.Getenv "MUX_ENV_KEY") " \t\r\n" -}}
     {{- if and (not $muxEnvKey) (os.FileExists ".env") -}}

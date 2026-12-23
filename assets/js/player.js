@@ -251,7 +251,7 @@ function stampMuxStream(player, stream) {
   const data = {
     video_id: stream.id,
     video_title: stream.label,
-    video_stream_type: 'on-demand',
+    video_stream_type: stream.streamType === 'live' ? 'live' : 'on-demand',
   };
 
   // The monitor's first view is already open. A later channel starts a new one.
