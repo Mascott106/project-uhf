@@ -5,7 +5,7 @@ locale = 'en-us'
 title = 'MAG TV'
 disableKinds = ['taxonomy', 'term']
 
-# Shaka Player UI 5.2.12 is vendored in static/vendor/shaka/.
+# Shaka Player UI 5.4.0 is vendored in static/vendor/shaka/.
 
 [params]
   # Kept for config, not shown on the event page.
