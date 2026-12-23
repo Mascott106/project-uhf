@@ -12,7 +12,12 @@
     </h1>
     <p class="event-name">Super MAGFest 2027</p>
   </header>
-  {{ $streams := .Site.Params.player.streams }}
+  {{ $streams := slice }}
+  {{ range .Site.Params.player.streams }}
+    {{ $enabled := true }}
+    {{ if isset . "enabled" }}{{ $enabled = .enabled }}{{ end }}
+    {{ if $enabled }}{{ $streams = $streams | append . }}{{ end }}
+  {{ end }}
   {{ if and $streams (gt (len $streams) 1) }}
   <div class="stream-list" role="radiogroup" aria-label="Streams">
     {{ range $index, $stream := $streams }}
@@ -39,7 +44,7 @@
   </div>
   <script id="player-config" type="application/json">
     {{- $items := slice -}}
-    {{- range .Site.Params.player.streams -}}
+    {{- range $streams -}}
       {{- $streamType := .streamType | default "on-demand" -}}
       {{- $items = $items | append (dict "id" .id "label" .label "manifestUrl" .manifestUrl "streamType" $streamType) -}}
     {{- end -}}
