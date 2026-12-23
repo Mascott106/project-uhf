@@ -81,6 +81,17 @@ async function initPlayer() {
       proxy.forceDisconnect();
     }
   });
+  const overflowMenuButtons = [
+    'quality',
+    'language',
+    'playback_rate',
+    'captions-position',
+    'captions-size',
+  ];
+  if (config.statsForNerds) {
+    overflowMenuButtons.push('statistics');
+  }
+
   ui.configure({
     addSeekBar: true,
     castReceiverAppId: castReceiverAppId,
@@ -96,13 +107,7 @@ async function initPlayer() {
       'fullscreen',
       'overflow_menu',
     ],
-    overflowMenuButtons: [
-      'quality',
-      'language',
-      'playback_rate',
-      'captions-position',
-      'captions-size',
-    ],
+    overflowMenuButtons: overflowMenuButtons,
   });
 
   channelStatic = createChannelStatic(document.getElementById('channel-static'));

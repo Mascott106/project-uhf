@@ -26,6 +26,8 @@ disableKinds = ['taxonomy', 'term']
   # Mux Data reads MUX_ENV_KEY from .env. Leave that unset to skip monitoring.
   captionFont = 'Return'
   channelFont = 'VCR_OSD'
+  # Adds Statistics to the player overflow menu. Set false to hide it.
+  statsForNerds = true
 
 [[params.player.streams]]
   id = 'magtv'

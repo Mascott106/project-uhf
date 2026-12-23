@@ -6,7 +6,7 @@ Right now the list has Apple’s public test stream with embedded captions, Big 
 
 ## Config
 
-Everything is intended to be configured in one place, so all stream and page settings live in `hugo.toml`, under `[params.player]`: a list of streams (each with an id, a label, and a playlist URL), the app id for casting, autoplay, `captionFont`, and `channelFont`. Both fonts are files in `static/fonts`, named without the extension. `captionFont` is the WebVTT face. `channelFont` is the channel name on the static while you tune. Leave either blank to skip that custom font. The browser tab title is the Hugo `title` above that. The page itself shows the MAG TV logo and the event name. Change those there. The layout and player script only read them.
+Everything is intended to be configured in one place, so all stream and page settings live in `hugo.toml`, under `[params.player]`: a list of streams (each with an id, a label, and a playlist URL), the app id for casting, autoplay, `captionFont`, `channelFont`, and `statsForNerds`. Both fonts are files in `static/fonts`, named without the extension. `captionFont` is the WebVTT face. `channelFont` is the channel name on the static while you tune. Leave either blank to skip that custom font. `statsForNerds` adds Statistics to the player overflow menu. Set it to `false` to hide that. The browser tab title is the Hugo `title` above that. The page itself shows the MAG TV logo and the event name. Change those there. The layout and player script only read them.
 
 `testing` under `[params]` shows a construction banner and signs beside the logo. Set it to `false` to hide them.
 
