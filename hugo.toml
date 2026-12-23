@@ -16,15 +16,12 @@ disableKinds = ['taxonomy', 'term']
 # Player. Read by layouts/index.html, which prints #player-config.
 # assets/js/player.js parses that block. Update these here.
 # Each stream is one choice on the page. The first one plays on load.
-# captionFont is the WebVTT face. layouts/_default/baseof.html reads it.
-# The file is static/fonts/<captionFont>.woff2. Leave it blank for no custom font.
-# channelFont is the name on the static while tuning. Same file rule.
-# Leave it blank and that name uses the page font.
+# channelFont is the name on the static while tuning.
+# The file is static/fonts/<channelFont>.woff2. Leave it blank to use the page font.
 [params.player]
   castReceiverAppId = '07AEE832'
   autoplay = true
   # Mux Data reads MUX_ENV_KEY from .env. Leave that unset to skip monitoring.
-  captionFont = 'Return'
   channelFont = 'VCR_OSD'
   # Adds Statistics to the player overflow menu. Set false to hide it.
   statsForNerds = true

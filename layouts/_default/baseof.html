@@ -196,18 +196,6 @@
         height: 100%;
       }
 
-      /* {{ with .Site.Params.player.captionFont }} */
-      @font-face {
-        font-family: "{{ . }}";
-        src: url('{{ printf "fonts/%s.woff2" . | relURL }}') format("woff2");
-        font-display: swap;
-      }
-
-      .shaka-text-container {
-        font-family: "{{ . }}", sans-serif;
-      }
-      /* {{ end }} */
-
       /* {{ with .Site.Params.player.channelFont }} */
       @font-face {
         font-family: "{{ . }}";
