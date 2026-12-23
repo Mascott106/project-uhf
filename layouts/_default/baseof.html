@@ -28,6 +28,12 @@
             font-display: swap;
         }
         
+        @font-face {
+            font-family: "WindFish";
+            src: url('{{ "fonts/WindFish.woff2" | relURL }}') format("woff2");
+            font-display: swap;
+        }
+        
          :root {
             --theme-green: #2f9445;
             --theme-green-dark: #0e5135;
@@ -324,7 +330,7 @@
         
         #error-title {
             margin: 0 0 0.75rem;
-            font-family: "Hylia Serif", serif;
+            font-family: "WindFish", sans-serif;
             font-size: clamp(1.4rem, 4vw, 1.85rem);
             font-weight: normal;
             line-height: 1.1;
