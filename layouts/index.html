@@ -43,6 +43,15 @@
       {{- $streamType := .streamType | default "on-demand" -}}
       {{- $items = $items | append (dict "id" .id "label" .label "manifestUrl" .manifestUrl "streamType" $streamType) -}}
     {{- end -}}
+    {{- $cea608 := false -}}
+    {{- $cea708 := false -}}
+    {{- $externalCaptions := true -}}
+    {{- with .Site.Params.player.captions -}}
+      {{- if isset . "cea608" }}{{ $cea608 = .cea608 }}{{ end -}}
+      {{- if isset . "cea708" }}{{ $cea708 = .cea708 }}{{ end -}}
+      {{- if isset . "external" }}{{ $externalCaptions = .external }}{{ end -}}
+    {{- end -}}
+    {{- $captions := dict "cea608" $cea608 "cea708" $cea708 "external" $externalCaptions -}}
     {{- $muxEnvKey := trim (os.Getenv "MUX_ENV_KEY") " \t\r\n" -}}
     {{- if and (not $muxEnvKey) (os.FileExists ".env") -}}
       {{- range split (os.ReadFile ".env") "\n" -}}
@@ -55,7 +64,7 @@
         {{- end -}}
       {{- end -}}
     {{- end -}}
-    {{ dict "streams" $items "castReceiverAppId" .Site.Params.player.castReceiverAppId "autoplay" .Site.Params.player.autoplay "statsForNerds" .Site.Params.player.statsForNerds "muxEnvKey" $muxEnvKey | jsonify | safeJS }}
+    {{ dict "streams" $items "castReceiverAppId" .Site.Params.player.castReceiverAppId "autoplay" .Site.Params.player.autoplay "statsForNerds" .Site.Params.player.statsForNerds "captions" $captions "muxEnvKey" $muxEnvKey | jsonify | safeJS }}
   </script>
 </main>
 {{ end }}

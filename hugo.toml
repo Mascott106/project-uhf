@@ -27,6 +27,13 @@ disableKinds = ['taxonomy', 'term']
   # Adds Statistics to the player overflow menu. Set false to hide it.
   statsForNerds = true
 
+# Which caption tracks the player lists.
+# cea608 and cea708 are embedded in the video. external is WebVTT, TTML, and similar files.
+[params.player.captions]
+  cea608 = false
+  cea708 = false
+  external = true
+
 [[params.player.streams]]
   id = 'magtv'
   label = 'MagTV Test Stream'

@@ -1,395 +1,404 @@
 <!DOCTYPE html>
 <html lang="en">
-  <head>
+
+<head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ .Site.Title }}</title>
-    <link rel="icon" href="{{ "img/favicon.png" | relURL }}" type="image/png">
-    <link rel="stylesheet" href="{{ "vendor/shaka/controls.css" | relURL }}">
+    <link rel="icon" href="{{ " img/favicon.png " | relURL }}" type="image/png">
+    <link rel="stylesheet" href="{{ " vendor/shaka/controls.css " | relURL }}">
     <style>
-      @font-face {
-        font-family: "Hylia Serif";
-        src: url('{{ "fonts/HyliaSerifBeta-Regular.otf" | relURL }}') format("opentype");
-        font-display: swap;
-      }
-
-      @font-face {
-        font-family: "Noto Sans";
-        src: url('{{ "fonts/NotoSans-Medium.ttf" | relURL }}') format("truetype");
-        font-weight: 500;
-        font-display: swap;
-      }
-
-      @font-face {
-        font-family: "Noto Sans";
-        src: url('{{ "fonts/NotoSans-Bold.ttf" | relURL }}') format("truetype");
-        font-weight: 700;
-        font-display: swap;
-      }
-
-      :root {
-        --theme-green: #2f9445;
-        --theme-green-dark: #0e5135;
-        --theme-gold: #e4bc60;
-        --theme-brown: #674220;
-        --theme-red: #ac3326;
-        --theme-ink: #301e12;
-        --theme-parchment: #f3e2b8;
-      }
-
-      html, body {
-        margin: 0;
-        min-height: 100%;
-        background-color: #102b00;
-        background-image: url('{{ "img/bg-trihard.png" | relURL }}');
-        background-repeat: repeat;
-        color: var(--theme-parchment);
-        font-family: "Noto Sans", sans-serif;
-        font-weight: 500;
-      }
-
-      .page {
-        min-height: 100vh;
-        display: flex;
-        flex-direction: column;
-      }
-
-      .page-border {
-        flex: 0 0 auto;
-        height: 3.25rem;
-        background: url('{{ "img/border-squarewave.png" | relURL }}') center / auto 100% repeat-x;
-      }
-
-      main {
-        box-sizing: border-box;
-        width: min(64rem, 100%);
-        margin: 0 auto;
-        padding: 1.25rem 1rem 2rem;
-        flex: 1 0 auto;
-      }
-
-      header {
-        text-align: center;
-        margin: 0 0 1.25rem;
-      }
-
-      .testing-banner {
-        flex: 0 0 auto;
-        margin: 0;
-        padding: 0.55rem 1rem;
-        background: var(--theme-gold);
-        color: var(--theme-ink);
-        font-family: "Hylia Serif", serif;
-        font-size: clamp(1rem, 2.6vw, 1.25rem);
-        letter-spacing: 0.06em;
-        text-align: center;
-      }
-
-      header h1 {
-        margin: 0;
-        line-height: 0;
-      }
-
-      .logo-row {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 0.75rem;
-      }
-
-      .site-logo {
-        display: block;
-        width: min(28rem, 86vw);
-        height: auto;
-        margin: 0 auto;
-      }
-
-      .logo-row .site-logo {
-        width: min(22rem, 58vw);
-        margin: 0;
-      }
-
-      .construction-sign {
-        width: clamp(2.6rem, 9vw, 4.25rem);
-        height: auto;
-        flex: 0 0 auto;
-      }
-
-      .event-name {
-        margin: 0.35rem 0 0;
-        font-family: "Hylia Serif", serif;
-        font-size: clamp(1.15rem, 3vw, 1.55rem);
-        letter-spacing: 0.08em;
-        color: var(--theme-gold);
-        text-shadow: 0 1px 0 #000, 0 0 12px rgba(228, 188, 96, 0.25);
-      }
-
-      .stream-list {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: center;
-        gap: 0.55rem;
-        margin: 0 0 1rem;
-      }
-
-      .stream-option {
-        appearance: none;
-        border: 2px solid var(--theme-gold);
-        border-radius: 0.2rem;
-        background: rgba(48, 30, 18, 0.88);
-        color: var(--theme-parchment);
-        font: inherit;
-        font-size: 0.95rem;
-        padding: 0.45rem 0.9rem;
-        cursor: pointer;
-        box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
-      }
-
-      .stream-option:hover {
-        background: var(--theme-brown);
-        color: #fff;
-      }
-
-      .stream-option[aria-checked="true"] {
-        background: var(--theme-gold);
-        color: var(--theme-ink);
-      }
-
-      .stream-option:focus-visible {
-        outline: 2px solid #fff;
-        outline-offset: 2px;
-      }
-
-      .player-frame {
-        position: relative;
-        padding: 0.55rem;
-        background:
-          linear-gradient(180deg, rgba(228, 188, 96, 0.18), transparent 28%),
-          var(--theme-ink);
-        border: 3px solid var(--theme-gold);
-        box-shadow:
-          0 0 0 2px var(--theme-brown),
-          0 12px 28px rgba(0, 0, 0, 0.45);
-      }
-
-      .player-frame::before {
-        content: "";
-        position: absolute;
-        inset: 0.2rem;
-        border: 1px solid rgba(228, 188, 96, 0.35);
-        pointer-events: none;
-        z-index: 2;
-      }
-
-      .player {
-        position: relative;
-        width: 100%;
-        aspect-ratio: 16 / 9;
-        background: #000;
-        --shaka-font-family: "Noto Sans", sans-serif;
-        --shaka-bg-menu: rgba(48, 30, 18, 0.95);
-        --shaka-badge-active: var(--theme-red);
-      }
-
-      .player video {
-        width: 100%;
-        height: 100%;
-      }
-
-      /* {{ with .Site.Params.player.channelFont }} */
-      @font-face {
-        font-family: "{{ . }}";
-        src: url('{{ printf "fonts/%s.woff2" . | relURL }}') format("woff2");
-        font-display: swap;
-      }
-
-      .channel-name {
-        font-family: "{{ . }}", sans-serif;
-      }
-      /* {{ end }} */
-
-      .channel-static {
-        position: absolute;
-        inset: 0;
-        z-index: 5;
-        overflow: hidden;
-        pointer-events: none;
-        background: #0c0c0c;
-      }
-
-      .channel-static canvas {
-        display: block;
-        width: 100%;
-        height: 106%;
-        image-rendering: pixelated;
-      }
-
-      .channel-name {
-        position: absolute;
-        top: 0.75rem;
-        right: 0.85rem;
-        z-index: 1;
-        margin: 0;
-        max-width: 70%;
-        text-align: right;
-        font-size: clamp(1.35rem, 4.5vw, 2.4rem);
-        letter-spacing: 0.04em;
-        color: #7dff6a;
-        text-shadow:
-          0 0 4px rgba(125, 255, 106, 0.95),
-          0 0 10px rgba(80, 255, 80, 0.55),
-          1px 2px 0 #000,
-          2px 3px 4px rgba(0, 0, 0, 0.8);
-      }
-
-      .channel-static.is-on canvas {
-        animation: static-jitter 0.12s steps(2) infinite;
-      }
-
-      .channel-static.is-on {
-        animation: channel-hit 0.4s linear;
-      }
-
-      .channel-static::after {
-        content: "";
-        position: absolute;
-        inset: -8% 0;
-        background: repeating-linear-gradient(
-          to bottom,
-          rgba(0, 0, 0, 0.28) 0 1px,
-          transparent 1px 3px
-        );
-        animation: static-roll 0.14s linear infinite;
-      }
-
-      .channel-static.is-still canvas,
-      .channel-static.is-still::after {
-        visibility: hidden;
-      }
-
-      @keyframes static-jitter {
-        0% { transform: translateY(0); }
-        50% { transform: translateY(-1.5%); }
-        100% { transform: translateY(1%); }
-      }
-
-      @keyframes static-roll {
-        from { transform: translateY(0); }
-        to { transform: translateY(3px); }
-      }
-
-      @keyframes channel-hit {
-        0% { filter: contrast(1.5) brightness(2.4); }
-        14% { filter: contrast(1.1) brightness(1); }
-        100% { filter: none; }
-      }
-
-      @media (prefers-reduced-motion: reduce) {
-        .channel-static.is-on,
-        .channel-static.is-on canvas,
-        .channel-static::after {
-          animation: none;
+        @font-face {
+            font-family: "Hylia Serif";
+            src: url('{{ "fonts/HyliaSerifBeta-Regular.otf" | relURL }}') format("opentype");
+            font-display: swap;
         }
-      }
-
-      .error-modal:not([hidden]) {
-        position: fixed;
-        inset: 0;
-        z-index: 10000;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 1rem;
-        background: rgba(16, 20, 8, 0.78);
-      }
-
-      .error-modal-card {
-        box-sizing: border-box;
-        width: min(20rem, 100%);
-        margin: 0;
-        padding: 1.25rem 1.1rem 1rem;
-        background: var(--theme-ink);
-        color: var(--theme-parchment);
-        border: 3px solid var(--theme-gold);
-        box-shadow: 0 0 0 2px var(--theme-brown);
-        text-align: center;
-      }
-
-      #error-title {
-        margin: 0 0 0.75rem;
-        font-family: "Hylia Serif", serif;
-        font-size: clamp(1.4rem, 4vw, 1.85rem);
-        font-weight: normal;
-        line-height: 1.1;
-        letter-spacing: 0.04em;
-        color: var(--theme-gold);
-      }
-
-      .error-summary {
-        margin: 0;
-        line-height: 1.4;
-      }
-
-      .error-code {
-        margin: 0.5rem 0 0;
-        color: #d8c79a;
-        font-size: 0.85rem;
-      }
-
-      .error-close {
-        appearance: none;
-        margin-top: 1rem;
-        border: 2px solid var(--theme-gold);
-        background: transparent;
-        color: var(--theme-parchment);
-        font: inherit;
-        padding: 0.4rem 1.25rem;
-        cursor: pointer;
-      }
-
-      .error-close:hover,
-      .error-close:focus-visible {
-        background: var(--theme-gold);
-        color: var(--theme-ink);
-      }
-
-      .error-close:focus-visible {
-        outline: 2px solid #fff;
-        outline-offset: 2px;
-      }
-
-      @media (max-width: 40rem) {
+        
+        @font-face {
+            font-family: "Noto Sans";
+            src: url('{{ "fonts/NotoSans-Medium.ttf" | relURL }}') format("truetype");
+            font-weight: 500;
+            font-display: swap;
+        }
+        
+        @font-face {
+            font-family: "Noto Sans";
+            src: url('{{ "fonts/NotoSans-Bold.ttf" | relURL }}') format("truetype");
+            font-weight: 700;
+            font-display: swap;
+        }
+        
+         :root {
+            --theme-green: #2f9445;
+            --theme-green-dark: #0e5135;
+            --theme-gold: #e4bc60;
+            --theme-brown: #674220;
+            --theme-red: #ac3326;
+            --theme-ink: #301e12;
+            --theme-parchment: #f3e2b8;
+        }
+        
+        html,
+        body {
+            margin: 0;
+            min-height: 100%;
+            background-color: #102b00;
+            background-image: url('{{ "img/bg-trihard.png" | relURL }}');
+            background-repeat: repeat;
+            color: var(--theme-parchment);
+            font-family: "Noto Sans", sans-serif;
+            font-weight: 500;
+        }
+        
+        .page {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
         .page-border {
-          height: 2.4rem;
+            flex: 0 0 auto;
+            height: 3.25rem;
+            background: url('{{ "img/border-squarewave.png" | relURL }}') center / auto 100% repeat-x;
         }
-
+        
         main {
-          padding-top: 0.85rem;
+            box-sizing: border-box;
+            width: min(64rem, 100%);
+            margin: 0 auto;
+            padding: 1.25rem 1rem 2rem;
+            flex: 1 0 auto;
         }
-
+        
+        header {
+            text-align: center;
+            margin: 0 0 1.25rem;
+        }
+        
+        .testing-banner {
+            flex: 0 0 auto;
+            margin: 0;
+            padding: 0.55rem 1rem;
+            background: var(--theme-gold);
+            color: var(--theme-ink);
+            font-family: "Hylia Serif", serif;
+            font-size: clamp(1rem, 2.6vw, 1.25rem);
+            letter-spacing: 0.06em;
+            text-align: center;
+        }
+        
+        header h1 {
+            margin: 0;
+            line-height: 0;
+        }
+        
         .logo-row {
-          gap: 0.45rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.75rem;
         }
-      }
+        
+        .site-logo {
+            display: block;
+            width: min(28rem, 86vw);
+            height: auto;
+            margin: 0 auto;
+        }
+        
+        .logo-row .site-logo {
+            width: min(22rem, 58vw);
+            margin: 0;
+        }
+        
+        .construction-sign {
+            width: clamp(2.6rem, 9vw, 4.25rem);
+            height: auto;
+            flex: 0 0 auto;
+        }
+        
+        .event-name {
+            margin: 0.35rem 0 0;
+            font-family: "Hylia Serif", serif;
+            font-size: clamp(1.15rem, 3vw, 1.55rem);
+            letter-spacing: 0.08em;
+            color: var(--theme-gold);
+            text-shadow: 0 1px 0 #000, 0 0 12px rgba(228, 188, 96, 0.25);
+        }
+        
+        .stream-list {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 0.55rem;
+            margin: 0 0 1rem;
+        }
+        
+        .stream-option {
+            appearance: none;
+            border: 2px solid var(--theme-gold);
+            border-radius: 0.2rem;
+            background: rgba(48, 30, 18, 0.88);
+            color: var(--theme-parchment);
+            font: inherit;
+            font-size: 0.95rem;
+            padding: 0.45rem 0.9rem;
+            cursor: pointer;
+            box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+        }
+        
+        .stream-option:hover {
+            background: var(--theme-brown);
+            color: #fff;
+        }
+        
+        .stream-option[aria-checked="true"] {
+            background: var(--theme-gold);
+            color: var(--theme-ink);
+        }
+        
+        .stream-option:focus-visible {
+            outline: 2px solid #fff;
+            outline-offset: 2px;
+        }
+        
+        .player-frame {
+            position: relative;
+            padding: 0.55rem;
+            background: linear-gradient(180deg, rgba(228, 188, 96, 0.18), transparent 28%), var(--theme-ink);
+            border: 3px solid var(--theme-gold);
+            box-shadow: 0 0 0 2px var(--theme-brown), 0 12px 28px rgba(0, 0, 0, 0.45);
+        }
+        
+        .player-frame::before {
+            content: "";
+            position: absolute;
+            inset: 0.2rem;
+            border: 1px solid rgba(228, 188, 96, 0.35);
+            pointer-events: none;
+            z-index: 2;
+        }
+        
+        .player {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            background: #000;
+            --shaka-font-family: "Noto Sans", sans-serif;
+            --shaka-bg-menu: rgba(48, 30, 18, 0.95);
+            --shaka-badge-active: var(--theme-red);
+        }
+        
+        .player video {
+            width: 100%;
+            height: 100%;
+        }
+        /* {{ with .Site.Params.player.channelFont }} */
+        
+        @font-face {
+            font-family: "{{ . }}";
+            src: url('{{ printf "fonts/%s.woff2" . | relURL }}') format("woff2");
+            font-display: swap;
+        }
+        
+        .channel-name {
+            font-family: "{{ . }}",
+            sans-serif;
+        }
+        /* {{ end }} */
+        
+        .channel-static {
+            position: absolute;
+            inset: 0;
+            z-index: 5;
+            overflow: hidden;
+            pointer-events: none;
+            background: #0c0c0c;
+        }
+        
+        .channel-static canvas {
+            display: block;
+            width: 100%;
+            height: 106%;
+            image-rendering: pixelated;
+        }
+        
+        .channel-name {
+            position: absolute;
+            top: 0.75rem;
+            right: 0.85rem;
+            z-index: 1;
+            margin: 0;
+            max-width: 70%;
+            text-align: right;
+            font-size: clamp(1.35rem, 4.5vw, 2.4rem);
+            letter-spacing: 0.04em;
+            color: #7dff6a;
+            text-shadow: 0 0 4px rgba(125, 255, 106, 0.95), 0 0 10px rgba(80, 255, 80, 0.55), 1px 2px 0 #000, 2px 3px 4px rgba(0, 0, 0, 0.8);
+        }
+        
+        .channel-static.is-on canvas {
+            animation: static-jitter 0.12s steps(2) infinite;
+        }
+        
+        .channel-static.is-on {
+            animation: channel-hit 0.4s linear;
+        }
+        
+        .channel-static::after {
+            content: "";
+            position: absolute;
+            inset: -8% 0;
+            background: repeating-linear-gradient( to bottom, rgba(0, 0, 0, 0.28) 0 1px, transparent 1px 3px);
+            animation: static-roll 0.14s linear infinite;
+        }
+        
+        .channel-static.is-still canvas,
+        .channel-static.is-still::after {
+            visibility: hidden;
+        }
+        
+        @keyframes static-jitter {
+            0% {
+                transform: translateY(0);
+            }
+            50% {
+                transform: translateY(-1.5%);
+            }
+            100% {
+                transform: translateY(1%);
+            }
+        }
+        
+        @keyframes static-roll {
+            from {
+                transform: translateY(0);
+            }
+            to {
+                transform: translateY(3px);
+            }
+        }
+        
+        @keyframes channel-hit {
+            0% {
+                filter: contrast(1.5) brightness(2.4);
+            }
+            14% {
+                filter: contrast(1.1) brightness(1);
+            }
+            100% {
+                filter: none;
+            }
+        }
+        
+        @media (prefers-reduced-motion: reduce) {
+            .channel-static.is-on,
+            .channel-static.is-on canvas,
+            .channel-static::after {
+                animation: none;
+            }
+        }
+        
+        .error-modal:not([hidden]) {
+            position: fixed;
+            inset: 0;
+            z-index: 10000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+            background: rgba(16, 20, 8, 0.78);
+        }
+        
+        .error-modal-card {
+            box-sizing: border-box;
+            width: min(20rem, 100%);
+            margin: 0;
+            padding: 1.25rem 1.1rem 1rem;
+            background: var(--theme-ink);
+            color: var(--theme-parchment);
+            border: 3px solid var(--theme-gold);
+            box-shadow: 0 0 0 2px var(--theme-brown);
+            text-align: center;
+        }
+        
+        #error-title {
+            margin: 0 0 0.75rem;
+            font-family: "Hylia Serif", serif;
+            font-size: clamp(1.4rem, 4vw, 1.85rem);
+            font-weight: normal;
+            line-height: 1.1;
+            letter-spacing: 0.04em;
+            color: var(--theme-gold);
+        }
+        
+        .error-summary {
+            margin: 0;
+            line-height: 1.4;
+        }
+        
+        .error-code {
+            margin: 0.5rem 0 0;
+            color: #d8c79a;
+            font-size: 0.85rem;
+        }
+        
+        .error-close {
+            appearance: none;
+            margin-top: 1rem;
+            border: 2px solid var(--theme-gold);
+            background: transparent;
+            color: var(--theme-parchment);
+            font: inherit;
+            padding: 0.4rem 1.25rem;
+            cursor: pointer;
+        }
+        
+        .error-close:hover,
+        .error-close:focus-visible {
+            background: var(--theme-gold);
+            color: var(--theme-ink);
+        }
+        
+        .error-close:focus-visible {
+            outline: 2px solid #fff;
+            outline-offset: 2px;
+        }
+        
+        @media (max-width: 40rem) {
+            .page-border {
+                height: 2.4rem;
+            }
+            main {
+                padding-top: 0.85rem;
+            }
+            .logo-row {
+                gap: 0.45rem;
+            }
+        }
     </style>
-  </head>
-  <body>
+</head>
+
+<body>
     <div class="page">
-      {{ if .Site.Params.testing }}
-      <p class="testing-banner">This site is under construction</p>
-      {{ end }}
-      <div class="page-border" aria-hidden="true"></div>
-      {{ block "main" . }}{{ end }}
-      <div class="page-border" aria-hidden="true"></div>
+        {{ if .Site.Params.testing }}
+        <p class="testing-banner">This site is under construction</p>
+        {{ end }}
+        <div class="page-border" aria-hidden="true"></div>
+        {{ block "main" . }}{{ end }}
+        <div class="page-border" aria-hidden="true"></div>
     </div>
     <script defer src="https://www.gstatic.com/cv/js/sender/v1/cast_sender.js"></script>
-    <script defer src="{{ "vendor/shaka/shaka-player.ui-es2021.js" | relURL }}"></script>
+    <script defer src="{{ " vendor/shaka/shaka-player.ui-es2021.js " | relURL }}"></script>
     <script defer src="https://src.litix.io/shakaplayer/5/shakaplayer-mux.js"></script>
     {{ $player := resources.Get "js/player.js" | minify | fingerprint }}
     <script defer src="{{ $player.RelPermalink }}" integrity="{{ $player.Data.Integrity }}"></script>
-    {{ "<!-- Testing The Easter Egg -->" | safeHTML }}
+    {{ "
+    <!-- Testing The Easter Egg -->" | safeHTML }}
     <div hidden aria-label="an especially conspicuous rock">
-      {{ "<!-- Yahaha! You found me! -->" | safeHTML }}
+        {{ "
+        <!-- Yahaha! You found me! -->" | safeHTML }}
     </div>
-  </body>
+</body>
+
 </html>

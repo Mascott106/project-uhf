@@ -7,6 +7,11 @@ let streamReady = false;
 let errorReturnFocus = null;
 let muxMonitor = null;
 let muxStreamId = null;
+let captionTracks = {
+  cea608: false,
+  cea708: false,
+  external: true,
+};
 
 const STATIC_MIN_MS = 680;
 const STATIC_MIN_REDUCED_MS = 220;
@@ -47,8 +52,11 @@ async function initPlayer() {
   const trackMux = muxEnvKey !== '' && typeof initShakaPlayerMux === 'function';
   const playerInitTime = trackMux ? initShakaPlayerMux.utils.now() : 0;
 
+  captionTracks = readCaptionTracks(config);
+
   const player = new shaka.Player();
   await player.attach(video);
+  configureCaptionTracks(player);
 
   if (trackMux) {
     muxMonitor = initShakaPlayerMux(player, {
@@ -215,6 +223,7 @@ async function loadStream(player, video, streams, id, autoplay, withStatic, cont
     streamReady = true;
     failedStreamId = null;
     hideError();
+    keepAllowedCaptions(player);
     if (autoplay) {
       if (casting) {
         await controls.getVideo().play();
@@ -240,6 +249,235 @@ async function loadStream(player, video, streams, id, autoplay, withStatic, cont
       muxMonitor.loadErrorHandler(error);
     }
     showError(error);
+  }
+}
+
+function readCaptionTracks(config) {
+  const captions = config && config.captions ? config.captions : {};
+  return {
+    cea608: captions.cea608 === true,
+    cea708: captions.cea708 === true,
+    external: captions.external !== false,
+  };
+}
+
+function configureCaptionTracks(player) {
+  // Hidden CEA tracks have to leave the playlist before Shaka builds its menu.
+  // In-band detection would put CEA-608 back if the tags are gone.
+  player.configure({
+    manifest: {
+      hls: {
+        disableClosedCaptionsDetection: captionTracks.cea608 !== true,
+      },
+    },
+  });
+
+  const networkingEngine = player.getNetworkingEngine();
+  if (networkingEngine) {
+    networkingEngine.registerResponseFilter((type, response) => {
+      const requestType = shaka.net.NetworkingEngine.RequestType;
+      if (type !== requestType.MANIFEST && type !== requestType.PLAYLIST) {
+        return;
+      }
+      if (!response || !response.data) {
+        return;
+      }
+      if (captionTracks.cea608 && captionTracks.cea708 && captionTracks.external) {
+        return;
+      }
+
+      const text = decodeManifest(response.data);
+      if (!text.includes('#EXTM3U')) {
+        return;
+      }
+
+      const cleaned = filterCaptionManifest(text);
+      if (cleaned !== text) {
+        response.data = shaka.util.StringUtils.toUTF8(cleaned);
+      }
+    });
+  }
+
+  player.addEventListener('trackschanged', () => {
+    keepAllowedCaptions(player);
+  });
+  player.addEventListener('textchanged', () => {
+    keepAllowedCaptions(player);
+  });
+}
+
+function decodeManifest(data) {
+  if (typeof data === 'string') {
+    return data;
+  }
+  return shaka.util.StringUtils.fromUTF8(data);
+}
+
+function filterCaptionManifest(text) {
+  const lines = text.split(/\r?\n/);
+  const keptCaptionGroups = new Set();
+  const kept = [];
+
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (/^#EXT-X-MEDIA:/i.test(trimmed) && /TYPE=CLOSED-CAPTIONS/i.test(trimmed)) {
+      if (!allowClosedCaptionLine(trimmed)) {
+        continue;
+      }
+      const groupId = hlsAttr(trimmed, 'GROUP-ID');
+      if (groupId) {
+        keptCaptionGroups.add(groupId);
+      }
+      kept.push(line);
+      continue;
+    }
+    if (!captionTracks.external && /^#EXT-X-MEDIA:/i.test(trimmed) && /TYPE=SUBTITLES/i.test(trimmed)) {
+      continue;
+    }
+    kept.push(line);
+  }
+
+  return kept.map((line) => {
+    const trimmed = line.trim();
+    if (!/^#EXT-X-(STREAM-INF|I-FRAME-STREAM-INF):/i.test(trimmed)) {
+      return line;
+    }
+    return filterStreamInfCaptions(line, keptCaptionGroups);
+  }).join('\n');
+}
+
+function allowClosedCaptionLine(line) {
+  const instreamId = String(hlsAttr(line, 'INSTREAM-ID') || '').toUpperCase();
+  if (instreamId.startsWith('SERVICE')) {
+    return captionTracks.cea708;
+  }
+  if (instreamId.startsWith('CC')) {
+    return captionTracks.cea608;
+  }
+  return captionTracks.cea608 || captionTracks.cea708;
+}
+
+function filterStreamInfCaptions(line, keptCaptionGroups) {
+  const colon = line.indexOf(':');
+  if (colon < 0) {
+    return line;
+  }
+
+  const kept = splitHlsAttrs(line.slice(colon + 1)).filter((attr) => {
+    const trimmed = attr.trim();
+    if (/^CLOSED-CAPTIONS=/i.test(trimmed)) {
+      const value = unquoteHlsValue(trimmed.slice(trimmed.indexOf('=') + 1));
+      if (!value || /^NONE$/i.test(value)) {
+        return captionTracks.cea608 || captionTracks.cea708;
+      }
+      return keptCaptionGroups.has(value);
+    }
+    if (!captionTracks.external && /^SUBTITLES=/i.test(trimmed)) {
+      return false;
+    }
+    return true;
+  });
+  return line.slice(0, colon + 1) + kept.join(',');
+}
+
+function hlsAttr(line, name) {
+  const colon = line.indexOf(':');
+  const attrs = colon >= 0 ? line.slice(colon + 1) : line;
+  const match = splitHlsAttrs(attrs).find((attr) => {
+    return attr.trim().toUpperCase().startsWith(name.toUpperCase() + '=');
+  });
+  if (!match) {
+    return '';
+  }
+  return unquoteHlsValue(match.trim().slice(name.length + 1));
+}
+
+function unquoteHlsValue(value) {
+  const trimmed = String(value || '').trim();
+  if (trimmed.startsWith('"') && trimmed.endsWith('"') && trimmed.length >= 2) {
+    return trimmed.slice(1, -1);
+  }
+  return trimmed;
+}
+
+function splitHlsAttrs(attrs) {
+  const parts = [];
+  let current = '';
+  let quoted = false;
+  for (const ch of attrs) {
+    if (ch === '"') {
+      quoted = !quoted;
+    }
+    if (ch === ',' && !quoted) {
+      parts.push(current);
+      current = '';
+    } else {
+      current += ch;
+    }
+  }
+  if (current) {
+    parts.push(current);
+  }
+  return parts;
+}
+
+function captionTrackKind(track) {
+  const mime = String(track.mimeType || '').toLowerCase();
+  const id = String(track.originalTextId || '').toUpperCase();
+  if (mime === 'application/cea-608' || /^CC\d+$/.test(id)) {
+    return 'cea608';
+  }
+  if (mime === 'application/cea-708' || /^SERVICE\d+$/.test(id)) {
+    return 'cea708';
+  }
+  return 'external';
+}
+
+function isAllowedCaptionTrack(track) {
+  return captionTracks[captionTrackKind(track)] === true;
+}
+
+function keepAllowedCaptions(player) {
+  const tracks = player.getTextTracks();
+  const active = tracks.find((track) => track.active);
+  if (!active || isAllowedCaptionTrack(active)) {
+    return;
+  }
+
+  const allowed = tracks.find((track) => isAllowedCaptionTrack(track));
+  if (!allowed) {
+    setCaptionsVisible(player, false);
+    return;
+  }
+
+  const visible = captionsVisible(player);
+  player.selectTextTrack(allowed);
+  setCaptionsVisible(player, visible);
+}
+
+function captionsVisible(player) {
+  if (typeof player.isTextVisible === 'function') {
+    return player.isTextVisible();
+  }
+  if (typeof player.isTextTrackVisible === 'function') {
+    return player.isTextTrackVisible();
+  }
+  return !!player.ra;
+}
+
+function setCaptionsVisible(player, visible) {
+  if (typeof player.setTextVisibility === 'function') {
+    player.setTextVisibility(visible);
+    return;
+  }
+  if (typeof player.setTextTrackVisibility === 'function') {
+    player.setTextTrackVisibility(visible);
+    return;
+  }
+  // This compiled Shaka build keeps the public visibility helpers internal.
+  if (player.A && typeof player.A.setTextVisibility === 'function') {
+    player.ra = !!visible;
+    player.A.setTextVisibility(!!visible);
   }
 }
 
