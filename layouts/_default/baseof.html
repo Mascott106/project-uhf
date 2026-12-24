@@ -285,7 +285,7 @@
         }
         
         .channel-static.is-on canvas {
-            animation: static-jitter 0.12s steps(2) infinite;
+            animation: static-jitter calc(1000ms / 30) steps(2) infinite;
         }
         
         .channel-static.is-on {
@@ -297,7 +297,7 @@
             position: absolute;
             inset: -8% 0;
             background: repeating-linear-gradient( to bottom, rgba(0, 0, 0, 0.28) 0 1px, transparent 1px 3px);
-            animation: static-roll 0.14s linear infinite;
+            animation: static-roll calc(1000ms / 60) linear infinite;
         }
         
         .channel-static.is-still canvas,

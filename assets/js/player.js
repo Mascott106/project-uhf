@@ -532,10 +532,25 @@ function createChannelStatic(overlay) {
     let frame = 0;
     let frameToken = 0;
     let shownAt = 0;
+    let lastSnowAt = 0;
+    const snowFrameMs = 1000 / 60;
 
-    function draw(token) {
+    function draw(token, now) {
         if (!running || token !== frameToken) {
             return;
+        }
+
+        const time = now || performance.now();
+        if (!lastSnowAt) {
+            lastSnowAt = time;
+        } else if (time < lastSnowAt + snowFrameMs) {
+            requestAnimationFrame((next) => draw(token, next));
+            return;
+        } else {
+            lastSnowAt += snowFrameMs;
+            if (time - lastSnowAt >= snowFrameMs) {
+                lastSnowAt = time;
+            }
         }
 
         const bounds = overlay.getBoundingClientRect();
@@ -572,7 +587,7 @@ function createChannelStatic(overlay) {
 
         ctx.putImageData(image, 0, 0);
         frame += 1;
-        requestAnimationFrame(() => draw(token));
+        requestAnimationFrame((next) => draw(token, next));
     }
 
     return {
@@ -591,8 +606,9 @@ function createChannelStatic(overlay) {
                 return;
             }
             running = true;
+            lastSnowAt = 0;
             const token = ++frameToken;
-            requestAnimationFrame(() => draw(token));
+            requestAnimationFrame((now) => draw(token, now));
         },
 
         async finish(token, video) {
