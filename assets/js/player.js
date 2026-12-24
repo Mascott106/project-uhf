@@ -7,6 +7,7 @@ let streamReady = false;
 let errorReturnFocus = null;
 let muxMonitor = null;
 let muxStreamId = null;
+let mutedForAutoplay = false;
 let captionTracks = {
   cea608: false,
   cea708: false,
@@ -118,6 +119,7 @@ async function initPlayer() {
   });
 
   channelStatic = createChannelStatic(document.getElementById('channel-static'));
+  bindSoundPrompt(playerEl, video);
 
   let selectedId = streams[0].id;
   controls.getPlayer().addEventListener('error', (event) => {
@@ -179,6 +181,7 @@ async function initPlayer() {
 async function loadStream(player, video, streams, id, autoplay, withStatic, controls) {
   const token = ++loadToken;
   streamReady = false;
+  hideSoundPrompt();
   const stream = streams.find((item) => item.id === id);
   const casting = isCasting(controls);
 
@@ -187,6 +190,7 @@ async function loadStream(player, video, streams, id, autoplay, withStatic, cont
     if (withStatic) {
       channelStatic.hide();
     }
+    hideSoundPrompt();
     showError('Could not load the video.');
     return;
   }
@@ -236,11 +240,16 @@ async function loadStream(player, video, streams, id, autoplay, withStatic, cont
     if (withStatic && !casting) {
       await channelStatic.finish(token, video);
     }
+    if (token !== loadToken) {
+      return;
+    }
+    updateSoundPrompt(video);
   } catch (error) {
     if (token !== loadToken || isStaleLoadError(error)) {
       return;
     }
     failedStreamId = id;
+    hideSoundPrompt();
     if (withStatic) {
       channelStatic.hide();
     }
@@ -702,6 +711,10 @@ function describeError(error) {
 async function startPlayback(video) {
   try {
     await video.play();
+    if (!video.muted) {
+      mutedForAutoplay = false;
+      hideSoundPrompt();
+    }
   } catch (error) {
     if (!error || error.name !== 'NotAllowedError') {
       return;
@@ -709,9 +722,70 @@ async function startPlayback(video) {
     video.muted = true;
     try {
       await video.play();
+      mutedForAutoplay = true;
     } catch (playError) {
       // Leave the play button available when the browser still blocks playback.
     }
+  }
+}
+
+function bindSoundPrompt(playerEl, video) {
+  const button = document.getElementById('tap-for-sound');
+  if (button) {
+    button.addEventListener('click', (event) => {
+      event.stopPropagation();
+      enableSound(video);
+    });
+  }
+
+  playerEl.addEventListener('click', (event) => {
+    if (!mutedForAutoplay || !event.target.closest('.shaka-mute-button')) {
+      return;
+    }
+    if (!video.muted) {
+      enableSound(video);
+    }
+  });
+
+  video.addEventListener('volumechange', () => {
+    updateSoundPrompt(video);
+  });
+}
+
+function enableSound(video) {
+  // iOS only allows sound after a tap, and AirPlay checks again when play starts.
+  video.pause();
+  video.muted = false;
+  mutedForAutoplay = false;
+  hideSoundPrompt();
+  const playAttempt = video.play();
+  if (playAttempt && typeof playAttempt.catch === 'function') {
+    playAttempt.catch(() => {});
+  }
+}
+
+function updateSoundPrompt(video) {
+  const button = document.getElementById('tap-for-sound');
+  if (!button) {
+    return;
+  }
+  const show = mutedForAutoplay && video.muted && streamReady;
+  button.hidden = !show;
+  setControlsLocked(show);
+}
+
+function hideSoundPrompt() {
+  const button = document.getElementById('tap-for-sound');
+  if (button) {
+    button.hidden = true;
+  }
+  setControlsLocked(false);
+}
+
+function setControlsLocked(locked) {
+  const controls = document.querySelector('.shaka-controls-container');
+  if (controls) {
+    controls.inert = locked;
   }
 }
 
