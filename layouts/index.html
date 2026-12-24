@@ -4,7 +4,12 @@
     <h1>{{ .Site.Title }}</h1>
     <p>{{ .Site.Params.description }}</p>
   </header>
-  {{ $streams := .Site.Params.player.streams }}
+  {{ $streams := slice }}
+  {{ range .Site.Params.player.streams }}
+    {{ $enabled := true }}
+    {{ if isset . "enabled" }}{{ $enabled = .enabled }}{{ end }}
+    {{ if $enabled }}{{ $streams = $streams | append . }}{{ end }}
+  {{ end }}
   {{ if and $streams (gt (len $streams) 1) }}
   <div class="stream-list" role="radiogroup" aria-label="Streams">
     {{ range $index, $stream := $streams }}
@@ -18,10 +23,13 @@
       <canvas></canvas>
       <p class="channel-name"></p>
     </div>
+    <button type="button" id="tap-for-sound" class="tap-for-sound" hidden>
+      <span>Tap for sound</span>
+    </button>
   </div>
   <div id="player-error" class="error-modal" hidden>
     <div class="error-modal-card" role="dialog" aria-modal="true" aria-labelledby="error-title" aria-describedby="error-summary">
-      <h2 id="error-title">I AM ERROR</h2>
+      <h2 id="error-title">Playback error</h2>
       <p id="error-summary" class="error-summary"></p>
       <p class="error-code" hidden></p>
       <button type="button" class="error-close">OK</button>
@@ -29,9 +37,19 @@
   </div>
   <script id="player-config" type="application/json">
     {{- $items := slice -}}
-    {{- range .Site.Params.player.streams -}}
-      {{- $items = $items | append (dict "id" .id "label" .label "manifestUrl" .manifestUrl) -}}
+    {{- range $streams -}}
+      {{- $streamType := .streamType | default "on-demand" -}}
+      {{- $items = $items | append (dict "id" .id "label" .label "manifestUrl" .manifestUrl "streamType" $streamType) -}}
     {{- end -}}
+    {{- $cea608 := false -}}
+    {{- $cea708 := false -}}
+    {{- $externalCaptions := true -}}
+    {{- with .Site.Params.player.captions -}}
+      {{- if isset . "cea608" }}{{ $cea608 = .cea608 }}{{ end -}}
+      {{- if isset . "cea708" }}{{ $cea708 = .cea708 }}{{ end -}}
+      {{- if isset . "external" }}{{ $externalCaptions = .external }}{{ end -}}
+    {{- end -}}
+    {{- $captions := dict "cea608" $cea608 "cea708" $cea708 "external" $externalCaptions -}}
     {{- $muxEnvKey := trim (os.Getenv "MUX_ENV_KEY") " \t\r\n" -}}
     {{- if and (not $muxEnvKey) (os.FileExists ".env") -}}
       {{- range split (os.ReadFile ".env") "\n" -}}
@@ -44,7 +62,7 @@
         {{- end -}}
       {{- end -}}
     {{- end -}}
-    {{ dict "streams" $items "castReceiverAppId" .Site.Params.player.castReceiverAppId "autoplay" .Site.Params.player.autoplay "muxEnvKey" $muxEnvKey | jsonify | safeJS }}
+    {{ dict "streams" $items "castReceiverAppId" .Site.Params.player.castReceiverAppId "autoplay" .Site.Params.player.autoplay "statsForNerds" .Site.Params.player.statsForNerds "captions" $captions "muxEnvKey" $muxEnvKey | jsonify | safeJS }}
   </script>
 </main>
 {{ end }}

@@ -7,6 +7,12 @@ let streamReady = false;
 let errorReturnFocus = null;
 let muxMonitor = null;
 let muxStreamId = null;
+let mutedForAutoplay = false;
+let captionTracks = {
+  cea608: false,
+  cea708: false,
+  external: true,
+};
 
 const STATIC_MIN_MS = 680;
 const STATIC_MIN_REDUCED_MS = 220;
@@ -47,8 +53,16 @@ async function initPlayer() {
   const trackMux = muxEnvKey !== '' && typeof initShakaPlayerMux === 'function';
   const playerInitTime = trackMux ? initShakaPlayerMux.utils.now() : 0;
 
+  captionTracks = readCaptionTracks(config);
+
   const player = new shaka.Player();
   await player.attach(video);
+  player.configure({
+    abr: {
+      restrictToElementSize: true,
+    },
+  });
+  configureCaptionTracks(player);
 
   if (trackMux) {
     muxMonitor = initShakaPlayerMux(player, {
@@ -81,6 +95,17 @@ async function initPlayer() {
       proxy.forceDisconnect();
     }
   });
+  const overflowMenuButtons = [
+    'quality',
+    'language',
+    'playback_rate',
+    'captions-position',
+    'captions-size',
+  ];
+  if (config.statsForNerds) {
+    overflowMenuButtons.push('statistics');
+  }
+
   ui.configure({
     addSeekBar: true,
     castReceiverAppId: castReceiverAppId,
@@ -88,24 +113,19 @@ async function initPlayer() {
       'play_pause',
       'time_and_duration',
       'spacer',
-      'mute',
-      'volume',
+      'mute_volume',
       'captions',
       'remote',
       'cast',
+      'picture_in_picture',
       'fullscreen',
       'overflow_menu',
     ],
-    overflowMenuButtons: [
-      'quality',
-      'language',
-      'playback_rate',
-      'captions-position',
-      'captions-size',
-    ],
+    overflowMenuButtons: overflowMenuButtons,
   });
 
   channelStatic = createChannelStatic(document.getElementById('channel-static'));
+  bindSoundPrompt(playerEl, video);
 
   let selectedId = streams[0].id;
   controls.getPlayer().addEventListener('error', (event) => {
@@ -167,6 +187,7 @@ async function initPlayer() {
 async function loadStream(player, video, streams, id, autoplay, withStatic, controls) {
   const token = ++loadToken;
   streamReady = false;
+  hideSoundPrompt();
   const stream = streams.find((item) => item.id === id);
   const casting = isCasting(controls);
 
@@ -175,6 +196,7 @@ async function loadStream(player, video, streams, id, autoplay, withStatic, cont
     if (withStatic) {
       channelStatic.hide();
     }
+    hideSoundPrompt();
     showError('Could not load the video.');
     return;
   }
@@ -210,6 +232,7 @@ async function loadStream(player, video, streams, id, autoplay, withStatic, cont
     streamReady = true;
     failedStreamId = null;
     hideError();
+    keepAllowedCaptions(player);
     if (autoplay) {
       if (casting) {
         await controls.getVideo().play();
@@ -223,11 +246,16 @@ async function loadStream(player, video, streams, id, autoplay, withStatic, cont
     if (withStatic && !casting) {
       await channelStatic.finish(token, video);
     }
+    if (token !== loadToken) {
+      return;
+    }
+    updateSoundPrompt(video);
   } catch (error) {
     if (token !== loadToken || isStaleLoadError(error)) {
       return;
     }
     failedStreamId = id;
+    hideSoundPrompt();
     if (withStatic) {
       channelStatic.hide();
     }
@@ -235,6 +263,235 @@ async function loadStream(player, video, streams, id, autoplay, withStatic, cont
       muxMonitor.loadErrorHandler(error);
     }
     showError(error);
+  }
+}
+
+function readCaptionTracks(config) {
+  const captions = config && config.captions ? config.captions : {};
+  return {
+    cea608: captions.cea608 === true,
+    cea708: captions.cea708 === true,
+    external: captions.external !== false,
+  };
+}
+
+function configureCaptionTracks(player) {
+  // Hidden CEA tracks have to leave the playlist before Shaka builds its menu.
+  // In-band detection would put CEA-608 back if the tags are gone.
+  player.configure({
+    manifest: {
+      hls: {
+        disableClosedCaptionsDetection: captionTracks.cea608 !== true,
+      },
+    },
+  });
+
+  const networkingEngine = player.getNetworkingEngine();
+  if (networkingEngine) {
+    networkingEngine.registerResponseFilter((type, response) => {
+      const requestType = shaka.net.NetworkingEngine.RequestType;
+      if (type !== requestType.MANIFEST && type !== requestType.PLAYLIST) {
+        return;
+      }
+      if (!response || !response.data) {
+        return;
+      }
+      if (captionTracks.cea608 && captionTracks.cea708 && captionTracks.external) {
+        return;
+      }
+
+      const text = decodeManifest(response.data);
+      if (!text.includes('#EXTM3U')) {
+        return;
+      }
+
+      const cleaned = filterCaptionManifest(text);
+      if (cleaned !== text) {
+        response.data = shaka.util.StringUtils.toUTF8(cleaned);
+      }
+    });
+  }
+
+  player.addEventListener('trackschanged', () => {
+    keepAllowedCaptions(player);
+  });
+  player.addEventListener('textchanged', () => {
+    keepAllowedCaptions(player);
+  });
+}
+
+function decodeManifest(data) {
+  if (typeof data === 'string') {
+    return data;
+  }
+  return shaka.util.StringUtils.fromUTF8(data);
+}
+
+function filterCaptionManifest(text) {
+  const lines = text.split(/\r?\n/);
+  const keptCaptionGroups = new Set();
+  const kept = [];
+
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (/^#EXT-X-MEDIA:/i.test(trimmed) && /TYPE=CLOSED-CAPTIONS/i.test(trimmed)) {
+      if (!allowClosedCaptionLine(trimmed)) {
+        continue;
+      }
+      const groupId = hlsAttr(trimmed, 'GROUP-ID');
+      if (groupId) {
+        keptCaptionGroups.add(groupId);
+      }
+      kept.push(line);
+      continue;
+    }
+    if (!captionTracks.external && /^#EXT-X-MEDIA:/i.test(trimmed) && /TYPE=SUBTITLES/i.test(trimmed)) {
+      continue;
+    }
+    kept.push(line);
+  }
+
+  return kept.map((line) => {
+    const trimmed = line.trim();
+    if (!/^#EXT-X-(STREAM-INF|I-FRAME-STREAM-INF):/i.test(trimmed)) {
+      return line;
+    }
+    return filterStreamInfCaptions(line, keptCaptionGroups);
+  }).join('\n');
+}
+
+function allowClosedCaptionLine(line) {
+  const instreamId = String(hlsAttr(line, 'INSTREAM-ID') || '').toUpperCase();
+  if (instreamId.startsWith('SERVICE')) {
+    return captionTracks.cea708;
+  }
+  if (instreamId.startsWith('CC')) {
+    return captionTracks.cea608;
+  }
+  return captionTracks.cea608 || captionTracks.cea708;
+}
+
+function filterStreamInfCaptions(line, keptCaptionGroups) {
+  const colon = line.indexOf(':');
+  if (colon < 0) {
+    return line;
+  }
+
+  const kept = splitHlsAttrs(line.slice(colon + 1)).filter((attr) => {
+    const trimmed = attr.trim();
+    if (/^CLOSED-CAPTIONS=/i.test(trimmed)) {
+      const value = unquoteHlsValue(trimmed.slice(trimmed.indexOf('=') + 1));
+      if (!value || /^NONE$/i.test(value)) {
+        return captionTracks.cea608 || captionTracks.cea708;
+      }
+      return keptCaptionGroups.has(value);
+    }
+    if (!captionTracks.external && /^SUBTITLES=/i.test(trimmed)) {
+      return false;
+    }
+    return true;
+  });
+  return line.slice(0, colon + 1) + kept.join(',');
+}
+
+function hlsAttr(line, name) {
+  const colon = line.indexOf(':');
+  const attrs = colon >= 0 ? line.slice(colon + 1) : line;
+  const match = splitHlsAttrs(attrs).find((attr) => {
+    return attr.trim().toUpperCase().startsWith(name.toUpperCase() + '=');
+  });
+  if (!match) {
+    return '';
+  }
+  return unquoteHlsValue(match.trim().slice(name.length + 1));
+}
+
+function unquoteHlsValue(value) {
+  const trimmed = String(value || '').trim();
+  if (trimmed.startsWith('"') && trimmed.endsWith('"') && trimmed.length >= 2) {
+    return trimmed.slice(1, -1);
+  }
+  return trimmed;
+}
+
+function splitHlsAttrs(attrs) {
+  const parts = [];
+  let current = '';
+  let quoted = false;
+  for (const ch of attrs) {
+    if (ch === '"') {
+      quoted = !quoted;
+    }
+    if (ch === ',' && !quoted) {
+      parts.push(current);
+      current = '';
+    } else {
+      current += ch;
+    }
+  }
+  if (current) {
+    parts.push(current);
+  }
+  return parts;
+}
+
+function captionTrackKind(track) {
+  const mime = String(track.mimeType || '').toLowerCase();
+  const id = String(track.originalTextId || '').toUpperCase();
+  if (mime === 'application/cea-608' || /^CC\d+$/.test(id)) {
+    return 'cea608';
+  }
+  if (mime === 'application/cea-708' || /^SERVICE\d+$/.test(id)) {
+    return 'cea708';
+  }
+  return 'external';
+}
+
+function isAllowedCaptionTrack(track) {
+  return captionTracks[captionTrackKind(track)] === true;
+}
+
+function keepAllowedCaptions(player) {
+  const tracks = player.getTextTracks();
+  const active = tracks.find((track) => track.active);
+  if (!active || isAllowedCaptionTrack(active)) {
+    return;
+  }
+
+  const allowed = tracks.find((track) => isAllowedCaptionTrack(track));
+  if (!allowed) {
+    setCaptionsVisible(player, false);
+    return;
+  }
+
+  const visible = captionsVisible(player);
+  player.selectTextTrack(allowed);
+  setCaptionsVisible(player, visible);
+}
+
+function captionsVisible(player) {
+  if (typeof player.isTextVisible === 'function') {
+    return player.isTextVisible();
+  }
+  if (typeof player.isTextTrackVisible === 'function') {
+    return player.isTextTrackVisible();
+  }
+  return !!player.ra;
+}
+
+function setCaptionsVisible(player, visible) {
+  if (typeof player.setTextVisibility === 'function') {
+    player.setTextVisibility(visible);
+    return;
+  }
+  if (typeof player.setTextTrackVisibility === 'function') {
+    player.setTextTrackVisibility(visible);
+    return;
+  }
+  // This compiled Shaka build keeps the public visibility helpers internal.
+  if (player.A && typeof player.A.setTextVisibility === 'function') {
+    player.ra = !!visible;
+    player.A.setTextVisibility(!!visible);
   }
 }
 
@@ -246,7 +503,7 @@ function stampMuxStream(player, stream) {
   const data = {
     video_id: stream.id,
     video_title: stream.label,
-    video_stream_type: 'on-demand',
+    video_stream_type: stream.streamType === 'live' ? 'live' : 'on-demand',
   };
 
   // The monitor's first view is already open. A later channel starts a new one.
@@ -274,10 +531,25 @@ function createChannelStatic(overlay) {
   let frame = 0;
   let frameToken = 0;
   let shownAt = 0;
+  let lastSnowAt = 0;
+  const snowFrameMs = 1000 / 60;
 
-  function draw(token) {
+  function draw(token, now) {
     if (!running || token !== frameToken) {
       return;
+    }
+
+    const time = now || performance.now();
+    if (!lastSnowAt) {
+      lastSnowAt = time;
+    } else if (time < lastSnowAt + snowFrameMs) {
+      requestAnimationFrame((next) => draw(token, next));
+      return;
+    } else {
+      lastSnowAt += snowFrameMs;
+      if (time - lastSnowAt >= snowFrameMs) {
+        lastSnowAt = time;
+      }
     }
 
     const bounds = overlay.getBoundingClientRect();
@@ -291,9 +563,9 @@ function createChannelStatic(overlay) {
     const image = ctx.createImageData(width, height);
     const data = image.data;
     for (let i = 0; i < data.length; i += 4) {
-      const snow = Math.random() < 0.5
-        ? (Math.random() * 70) | 0
-        : 150 + ((Math.random() * 105) | 0);
+      const snow = Math.random() < 0.5 ?
+        (Math.random() * 70) | 0 :
+        150 + ((Math.random() * 105) | 0);
       data[i] = snow;
       data[i + 1] = snow;
       data[i + 2] = snow;
@@ -314,7 +586,7 @@ function createChannelStatic(overlay) {
 
     ctx.putImageData(image, 0, 0);
     frame += 1;
-    requestAnimationFrame(() => draw(token));
+    requestAnimationFrame((next) => draw(token, next));
   }
 
   return {
@@ -333,8 +605,9 @@ function createChannelStatic(overlay) {
         return;
       }
       running = true;
+      lastSnowAt = 0;
       const token = ++frameToken;
-      requestAnimationFrame(() => draw(token));
+      requestAnimationFrame((now) => draw(token, now));
     },
 
     async finish(token, video) {
@@ -416,16 +689,16 @@ function isStaleLoadError(error) {
     return false;
   }
   const code = error.code;
-  return code === shaka.util.Error.Code.LOAD_INTERRUPTED
-    || code === shaka.util.Error.Code.OPERATION_ABORTED;
+  return code === shaka.util.Error.Code.LOAD_INTERRUPTED ||
+    code === shaka.util.Error.Code.OPERATION_ABORTED;
 }
 
 function isRecoverableError(error) {
-  return !!(error
-    && shaka.util
-    && shaka.util.Error
-    && shaka.util.Error.Severity
-    && error.severity === shaka.util.Error.Severity.RECOVERABLE);
+  return !!(error &&
+    shaka.util &&
+    shaka.util.Error &&
+    shaka.util.Error.Severity &&
+    error.severity === shaka.util.Error.Severity.RECOVERABLE);
 }
 
 function describeError(error) {
@@ -433,10 +706,10 @@ function describeError(error) {
     return { summary: error, code: '' };
   }
 
-  const categories = typeof shaka !== 'undefined'
-    && shaka.util
-    && shaka.util.Error
-    && shaka.util.Error.Category;
+  const categories = typeof shaka !== 'undefined' &&
+    shaka.util &&
+    shaka.util.Error &&
+    shaka.util.Error.Category;
   if (!categories || !error || typeof error.category !== 'number' || typeof error.code !== 'number') {
     return { summary: 'The page could not start the player.', code: '' };
   }
@@ -460,6 +733,10 @@ function describeError(error) {
 async function startPlayback(video) {
   try {
     await video.play();
+    if (!video.muted) {
+      mutedForAutoplay = false;
+      hideSoundPrompt();
+    }
   } catch (error) {
     if (!error || error.name !== 'NotAllowedError') {
       return;
@@ -467,9 +744,70 @@ async function startPlayback(video) {
     video.muted = true;
     try {
       await video.play();
+      mutedForAutoplay = true;
     } catch (playError) {
       // Leave the play button available when the browser still blocks playback.
     }
+  }
+}
+
+function bindSoundPrompt(playerEl, video) {
+  const button = document.getElementById('tap-for-sound');
+  if (button) {
+    button.addEventListener('click', (event) => {
+      event.stopPropagation();
+      enableSound(video);
+    });
+  }
+
+  playerEl.addEventListener('click', (event) => {
+    if (!mutedForAutoplay || !event.target.closest('.shaka-mute-button')) {
+      return;
+    }
+    if (!video.muted) {
+      enableSound(video);
+    }
+  });
+
+  video.addEventListener('volumechange', () => {
+    updateSoundPrompt(video);
+  });
+}
+
+function enableSound(video) {
+  // iOS only allows sound after a tap, and AirPlay checks again when play starts.
+  video.pause();
+  video.muted = false;
+  mutedForAutoplay = false;
+  hideSoundPrompt();
+  const playAttempt = video.play();
+  if (playAttempt && typeof playAttempt.catch === 'function') {
+    playAttempt.catch(() => {});
+  }
+}
+
+function updateSoundPrompt(video) {
+  const button = document.getElementById('tap-for-sound');
+  if (!button) {
+    return;
+  }
+  const show = mutedForAutoplay && video.muted && streamReady;
+  button.hidden = !show;
+  setControlsLocked(show);
+}
+
+function hideSoundPrompt() {
+  const button = document.getElementById('tap-for-sound');
+  if (button) {
+    button.hidden = true;
+  }
+  setControlsLocked(false);
+}
+
+function setControlsLocked(locked) {
+  const controls = document.querySelector('.shaka-controls-container');
+  if (controls) {
+    controls.inert = locked;
   }
 }
 
