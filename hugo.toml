@@ -5,7 +5,7 @@ locale = 'en-us'
 title = 'project uhf'
 disableKinds = ['taxonomy', 'term']
 
-# Shaka Player UI 5.2.12 is vendored in static/vendor/shaka/.
+# Shaka Player UI 5.4.0 is vendored in static/vendor/shaka/.
 
 [params]
   # Page copy. Read by layouts/index.html for the sentence under the heading.
@@ -13,32 +13,55 @@ disableKinds = ['taxonomy', 'term']
 
 # Player. Read by layouts/index.html, which prints #player-config.
 # assets/js/player.js parses that block. Update these here.
-# Each stream is one choice on the page. The first one plays on load.
-# captionFont is the WebVTT face. layouts/_default/baseof.html reads it.
-# The file is static/fonts/<captionFont>.woff2. Leave it blank for no custom font.
-# channelFont is the name on the static while tuning. Same file rule.
-# Leave it blank and that name uses the page font.
+# Each stream is one choice on the page. The first enabled one plays on load.
+# enabled = false leaves that stream off the page.
+# streamType is what Mux Data records: live or on-demand.
+# channelFont is the name on the static while tuning.
+# The file is static/fonts/<channelFont>.woff2. Leave it blank to use the page font.
 [params.player]
   castReceiverAppId = '07AEE832'
   autoplay = true
   # Mux Data reads MUX_ENV_KEY from .env. Leave that unset to skip monitoring.
-  captionFont = 'Return'
   channelFont = 'VCR_OSD'
+  # Adds Statistics to the player overflow menu. Set false to hide it.
+  statsForNerds = true
+
+# Which caption tracks the player lists.
+# cea608 and cea708 are embedded in the video. external is WebVTT, TTML, and similar files.
+# Bipbop currently shows only the external English track.
+[params.player.captions]
+  cea608 = false
+  cea708 = false
+  external = true
 
 [[params.player.streams]]
   id = 'bipbop'
   label = 'Bipbop'
   manifestUrl = 'https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_fmp4/master.m3u8'
+  streamType = 'on-demand'
+  enabled = true
 
 [[params.player.streams]]
   id = 'bunny'
   label = 'Big Buck Bunny'
   manifestUrl = 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8'
+  streamType = 'on-demand'
+  enabled = true
 
 [[params.player.streams]]
   id = 'tears'
   label = 'Tears of Steel'
   manifestUrl = 'https://test-streams.mux.dev/tos_ismc/main.m3u8'
+  streamType = 'on-demand'
+  enabled = true
+
+# Missing playlist so the error dialog can be checked. Set enabled = false to hide it.
+[[params.player.streams]]
+  id = 'broken'
+  label = 'Broken Stream (Error Test)'
+  manifestUrl = 'https://test-streams.mux.dev/x36xhzz/does-not-exist.m3u8'
+  streamType = 'on-demand'
+  enabled = true
 
 # os.Getenv in layouts/index.html can read MUX_ENV_KEY. The HUGO_ and CI
 # patterns are Hugo's defaults, kept here because this list replaces them.
