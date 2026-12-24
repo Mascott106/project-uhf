@@ -112,6 +112,7 @@ async function initPlayer() {
       'captions',
       'remote',
       'cast',
+      'picture_in_picture',
       'fullscreen',
       'overflow_menu',
     ],

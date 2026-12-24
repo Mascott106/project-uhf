@@ -1,6 +1,6 @@
 # MAG TV
 
-A small static page for playing video over HLS. The page is a player: it loads a stream, starts it (with autoplay enabled), and can turn on captions, use AirPlay, and Chromecast. If the browser starts the stream muted, the page asks for a tap to turn sound on. AirPlay and Chromecast wait until that tap. This branch themes it for Super MAGFest 2027.
+A small static page for playing video over HLS. The page is a player: it loads a stream, starts it (with autoplay enabled), and can turn on captions, use AirPlay, Chromecast, and Picture-in-Picture. If the browser starts the stream muted, the page asks for a tap to turn sound on. AirPlay, Chromecast, and Picture-in-Picture wait until that tap. This branch themes it for Super MAGFest 2027.
 
 The list starts with the MagTV live test stream. After that are Apple's Bipbop stream, which carries CEA-608 and WebVTT, Big Buck Bunny without captions, Tears of Steel with WebVTT and TTML, and a broken stream that opens the error dialog. You pick one at a time. Shaka Player UI 5.4.0 is vendored in `static/vendor/shaka/`.
 
