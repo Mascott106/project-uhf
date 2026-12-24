@@ -1,0 +1,3 @@
+# project uhf is not for scraping or indexing.
+User-agent: *
+Disallow: /

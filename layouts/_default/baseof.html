@@ -77,17 +77,44 @@
         height: 100%;
       }
 
-      {{ with .Site.Params.player.captionFont }}
-      @font-face {
-        font-family: "{{ . }}";
-        src: url("{{ printf "fonts/%s.woff2" . | relURL }}") format("woff2");
-        font-display: swap;
+      .tap-for-sound {
+        position: absolute;
+        inset: 0;
+        z-index: 6;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        appearance: none;
+        border: 0;
+        margin: 0;
+        padding: 0;
+        background: rgba(0, 0, 0, 0.45);
+        color: #fff;
+        font: inherit;
+        cursor: pointer;
       }
 
-      .shaka-text-container {
-        font-family: "{{ . }}", sans-serif;
+      .tap-for-sound[hidden] {
+        display: none;
       }
-      {{ end }}
+
+      .tap-for-sound span {
+        border: 1px solid #fff;
+        background: #0c0c0c;
+        font-size: 1rem;
+        padding: 0.65rem 1.15rem;
+      }
+
+      .tap-for-sound:hover span,
+      .tap-for-sound:focus-visible span {
+        background: #fff;
+        color: #000;
+      }
+
+      .tap-for-sound:focus-visible {
+        outline: 2px solid #fff;
+        outline-offset: -4px;
+      }
 
       {{ with .Site.Params.player.channelFont }}
       @font-face {
@@ -104,7 +131,7 @@
       .channel-static {
         position: absolute;
         inset: 0;
-        z-index: 5;
+        z-index: 7;
         overflow: hidden;
         pointer-events: none;
         background: #0c0c0c;
@@ -136,7 +163,7 @@
       }
 
       .channel-static.is-on canvas {
-        animation: static-jitter 0.12s steps(2) infinite;
+        animation: static-jitter calc(1000ms / 30) steps(2) infinite;
       }
 
       .channel-static.is-on {
@@ -152,7 +179,7 @@
           rgba(0, 0, 0, 0.28) 0 1px,
           transparent 1px 3px
         );
-        animation: static-roll 0.14s linear infinite;
+        animation: static-roll calc(1000ms / 60) linear infinite;
       }
 
       .channel-static.is-still canvas,
@@ -185,12 +212,6 @@
         }
       }
 
-      @font-face {
-        font-family: "WindFish";
-        src: url("{{ "fonts/WindFish.woff2" | relURL }}") format("woff2");
-        font-display: swap;
-      }
-
       .error-modal:not([hidden]) {
         position: fixed;
         inset: 0;
@@ -215,9 +236,9 @@
 
       #error-title {
         margin: 0 0 0.75rem;
-        font-family: "WindFish", sans-serif;
+        font-family: inherit;
         font-size: clamp(1.4rem, 4vw, 1.85rem);
-        font-weight: normal;
+        font-weight: 600;
         line-height: 1.1;
         letter-spacing: 0.04em;
       }
