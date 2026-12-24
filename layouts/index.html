@@ -72,7 +72,7 @@
         {{- end -}}
       {{- end -}}
     {{- end -}}
-    {{ dict "streams" $items "castReceiverAppId" .Site.Params.player.castReceiverAppId "autoplay" .Site.Params.player.autoplay "statsForNerds" .Site.Params.player.statsForNerds "captions" $captions "muxEnvKey" $muxEnvKey | jsonify | safeJS }}
+    {{ dict "streams" $items "castReceiverAppId" .Site.Params.player.castReceiverAppId "autoplay" .Site.Params.player.autoplay "statsForNerds" .Site.Params.player.statsForNerds "defaultBandwidthEstimate" .Site.Params.player.defaultBandwidthEstimate "captions" $captions "muxEnvKey" $muxEnvKey | jsonify | safeJS }}
   </script>
 </main>
 {{ end }}

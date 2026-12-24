@@ -27,6 +27,8 @@ disableKinds = ['taxonomy', 'term']
   channelFont = 'VCR_OSD'
   # Adds Statistics to the player overflow menu. Set false to hide it.
   statsForNerds = true
+  # Startup ABR guess in bits per second. 5000000 is 5 Mbps.
+  defaultBandwidthEstimate = 5000000
 
 # Which caption tracks the player lists.
 # cea608 and cea708 are embedded in the video. external is WebVTT, TTML, and similar files.
