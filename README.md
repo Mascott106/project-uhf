@@ -12,6 +12,8 @@ Everything is intended to be configured in one place, so all stream and page set
 
 `testing` under `[params]` shows a construction banner and signs beside the logo. Set it to `false` to hide them.
 
+`countdownStart` and `countdownEnd` under `[params]` drive the days-until line under the player. Those times match the countdown on super.magfest.org, currently noon on January 7, 2027 through 3 PM on January 10.
+
 The Mux Data key is `MUX_ENV_KEY` in `.env`. Copy `.env.example` to `.env` and fill it in. That file stays off git. Leave the value blank to skip monitoring. The page still sends the key to the browser, which is how Mux Data uses it.
 
 The art library lives in `art/` and stays off git. When a file is used on the page, copy it into the project, for example under `static/`, so that copy can be committed.

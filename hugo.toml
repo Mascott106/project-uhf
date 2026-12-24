@@ -12,6 +12,9 @@ disableKinds = ['taxonomy', 'term']
   description = 'A lightweight page for playing HLS streams.'
   # Shows the construction banner and signs. Set false for the public page.
   testing = true
+  # Same local start and end times as the countdown on super.magfest.org.
+  countdownStart = 'Jan 7, 2027 12:00:00'
+  countdownEnd = 'Jan 10, 2027 15:00:00'
 
 # Player. Read by layouts/index.html, which prints #player-config.
 # assets/js/player.js parses that block. Update these here.

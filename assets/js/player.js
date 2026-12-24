@@ -16,8 +16,43 @@ let captionTracks = {
 
 const STATIC_MIN_MS = 680;
 const STATIC_MIN_REDUCED_MS = 220;
+const DAY_MS = 1000 * 60 * 60 * 24;
+
+function startEventCountdown() {
+    const el = document.getElementById('event-countdown');
+    if (!el || !el.dataset.start) {
+        return;
+    }
+
+    // Same local Date parse as super.magfest.org.
+    const start = new Date(el.dataset.start).getTime();
+    const end = el.dataset.end ? new Date(el.dataset.end).getTime() : NaN;
+    if (!Number.isFinite(start)) {
+        return;
+    }
+
+    const tick = () => {
+        const now = Date.now();
+        if (now >= start) {
+            el.textContent = Number.isFinite(end) && now >= end ? 'See You Next Year!' : "It's Time!";
+            return now >= start && (!Number.isFinite(end) || now >= end);
+        }
+
+        const days = Math.floor((start - now) / DAY_MS);
+        el.textContent = days === 1 ? '1 day until Super MAGFest' : days + ' days until Super MAGFest';
+        return false;
+    };
+
+    if (tick()) {
+        return;
+    }
+    setInterval(() => {
+        tick();
+    }, 1000);
+}
 
 function initApp() {
+    startEventCountdown();
     bindErrorModal();
 
     if (typeof shaka === 'undefined') {

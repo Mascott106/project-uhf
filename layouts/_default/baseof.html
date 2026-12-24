@@ -200,6 +200,20 @@
             height: 100%;
         }
         
+        .event-countdown {
+            margin: 0.9rem 0 0;
+            font-family: "Hylia Serif", serif;
+            font-size: clamp(1.05rem, 2.8vw, 1.4rem);
+            letter-spacing: 0.06em;
+            text-align: center;
+            color: var(--theme-gold);
+            text-shadow: 0 1px 0 #000, 0 0 12px rgba(228, 188, 96, 0.25);
+        }
+        
+        .event-countdown:empty {
+            display: none;
+        }
+        
         .tap-for-sound {
             position: absolute;
             inset: 0;
